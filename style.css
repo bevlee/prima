@@ -496,3 +496,37 @@ th {
   padding-top: 4px;
   padding-bottom: 22px;
 }
+#timingNow {
+  text-align: center;
+  min-height: 22px;
+  color: var(--purple);
+  font-variant-numeric: tabular-nums;
+}
+.timing {
+  font-size: 13px;
+  margin: 0 auto 15px;
+  max-width: 440px;
+}
+.timing table {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.timing :is(td, th):first-child {
+  text-align: left;
+}
+.timing summary {
+  cursor: pointer;
+  color: var(--purple);
+  padding: 12px 0;
+}
+.timing p {
+  font-size: 12px;
+}
+#offset {
+  width: 76px;
+  padding: 5px;
+}
+#tap,
+#piano button {
+  touch-action: none;
+}

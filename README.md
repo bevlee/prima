@@ -15,3 +15,9 @@ Open `/#ode` or choose Song journey from free practice. The beginner arrangement
 Play with A–G, MIDI in any octave or the on-screen piano. Use Space or tap for rhythm. Practise bar 1, the dotted rhythm in bar 4, bars 3–4 and finally bars 1–4 before the eight-bar performance. Listen previews the part at the selected tempo. Start gives four beats before scoring. Each step passes at 80% on first attempts, with an extra tap costing one point in timed steps. The step menu allows free navigation. Best passing scores, current step and tempo are saved in this browser. Only the isolated recognition drill updates individual note statistics.
 
 Run `node check-ode.mjs` with the dev server on port 5178 (or set BASE_URL) for the eight-step Playwright check.
+
+### Timing and piano
+
+Run `node check-audio.mjs` against the dev server to check sampled MIDI playback and the Web Audio metronome. Timed stages compare input event timestamps with estimated audible note starts. The matching window is at most 0.38 beats on each side, shortened at close notes. Passing scores measure accepted starts. The review shows signed timing and mean absolute error separately, excluding missed notes. No note lengths are graded.
+
+Device and Bluetooth delays may vary. Settings lets you subtract a known residual delay in milliseconds and optionally place screen and computer keys in C4–B4 across clefs. MIDI plays the physical pitch. Both clefs use [Salamander Grand Piano V3](public/piano/credits.txt) by Alexander Holm, CC BY 3.0. A synthesized fallback covers samples still loading.

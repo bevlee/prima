@@ -25,6 +25,8 @@ try {
   }
   await page.click("#continue");
   await page.selectOption("#tempo", "60");
+  // Web Audio and native input timestamps do not follow Playwright's virtual clock.
+  await page.click("#sound");
   await page.clock.install();
   await page.clock.pauseAt(new Date(Date.now() + 1500));
   for (const lines of [
@@ -44,11 +46,32 @@ try {
     await page.evaluate(() => document.querySelector("#begin").click());
     await page.clock.runFor(4000);
     for (const event of score(lines)) {
-      await page.keyboard.press(i === 5 ? "Space" : event.name);
+      await page.evaluate(
+        ({ key, code, offset }) => {
+          const input = new KeyboardEvent("keydown", {
+            key,
+            code,
+            bubbles: true,
+          });
+          Object.defineProperty(input, "timeStamp", {
+            value: performance.now() + offset,
+          });
+          document.dispatchEvent(input);
+        },
+        {
+          key: i === 5 ? " " : event.name,
+          code: i === 5 ? "Space" : "Key" + event.name,
+          offset: event.beat === 0 ? -52 : event.beat === 1 ? 84 : 0,
+        },
+      );
       await page.clock.runFor(event.length * 1000);
     }
     await page.clock.runFor(40);
     assert.match(await page.innerText(".summary"), /100%/);
+    const text = await page.textContent(".timing");
+    assert.match(text, /52 ms early/);
+    if (lines[0].length === 4) assert.match(text, /84 ms late/);
+    if (lines.length === 1) await page.screenshot({ path: "/tmp/timing.png" });
     await page.evaluate(() => document.querySelector("#continue").click());
   }
   await page.keyboard.type(

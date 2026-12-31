@@ -1,3 +1,4 @@
+import { position, delta, review } from "./timing";
 import { engrave } from "./sheet";
 import { bars, notes, score, fresh, target } from "./ode";
 import { choose, pitch } from "./trainer";
@@ -75,9 +76,12 @@ function notation(events, index, results, labels) {
  <path d="M10 38H590 M10 56H590 M10 74H590 M10 92H590 M10 110H590 M10 38V110 M590 38V110 ${single || labels ? "" : "M324 38V110"}" stroke="#45455b" stroke-width="1.6"/>
  <text x="20" y="92">&#xE050;</text>${single || labels ? "" : '<text x="68" y="56">&#xE084;</text><text x="68" y="92">&#xE084;</text>'}${glyphs}</svg>`;
 }
-export function journey({ data, save, keys, play, resume, unlock, click }) {
+export function journey({ data, save, keys, play, resume, unlock }) {
   const state = (data.ode ??= { step: 0, best: {}, tempo: 72 });
-  let highlight,
+  let track,
+    hits,
+    extras,
+    highlight,
     active = false,
     step,
     events,
@@ -89,6 +93,7 @@ export function journey({ data, save, keys, play, resume, unlock, click }) {
     run,
     frame,
     origin;
+  const firstBar = () => (step === 5 ? rounds[state.round][0] + 1 : 1);
   const timed = () => step === 5 || step === 6;
   const clearKeys = () =>
     Object.values(keys).forEach((k) => {
@@ -98,6 +103,7 @@ export function journey({ data, save, keys, play, resume, unlock, click }) {
   function route() {
     stop();
     clearKeys();
+    $("timingNow")?.remove();
     active = location.hash === "#ode";
     document.body.classList.toggle("learning", active);
     $("switch").href = active ? "#practice" : "#ode";
@@ -174,6 +180,14 @@ export function journey({ data, save, keys, play, resume, unlock, click }) {
     index = errors = 0;
     attempted = false;
     results = [];
+    hits = [];
+    extras = [];
+    $("timingNow")?.remove();
+    if (timed())
+      $("prompt").insertAdjacentHTML(
+        "afterend",
+        '<div id="timingNow" role="status"></div>',
+      );
     since = performance.now();
     draw(timed() ? "Ready for a four-beat count-in" : "");
   }
@@ -191,6 +205,12 @@ export function journey({ data, save, keys, play, resume, unlock, click }) {
         results.slice(step === 1 ? index : 0),
         step === 0,
       );
+    if (timed() && run === "play") {
+      $("prompt").textContent =
+        position(e, firstBar()) + " · " + (index + 1) + " / " + events.length;
+      if (message) $("timingNow").textContent = message;
+      return;
+    }
     $("prompt").textContent =
       message ||
       (step === 0
@@ -219,6 +239,13 @@ export function journey({ data, save, keys, play, resume, unlock, click }) {
       `<div class="summary"><b>${advance ? "Round complete!" : pass ? (step === 7 && Object.keys(state.best).length === 8 ? "Journey complete!" : "Step complete!") : "Try once more"}</b>
    <p>${correct} / ${events.length} correct · ${percent}% ${pass ? "" : "· Aim for 80%"}</p>
    <button class="primary" id="continue">${advance ? "Next rhythm round" : !pass ? "Try again" : step === 7 ? "Review journey" : "Next · " + stages[step + 1][0]}</button></div>`;
+    if (timed()) {
+      $("timingNow")?.remove();
+      $("sheet").insertAdjacentHTML(
+        "beforeend",
+        review(events, hits, firstBar(), data.offset || 0, extras),
+      );
+    }
     $("prompt").textContent = timed()
       ? errors + " extra taps"
       : step === 7
@@ -229,30 +256,46 @@ export function journey({ data, save, keys, play, resume, unlock, click }) {
       load(advance ? 5 : pass ? (step + 1) % 8 : step);
     };
   }
-  function answer(p) {
+  function answer(p, stamp = performance.now(), midi) {
     if (index >= events.length || run === "listen") return;
     if (timed()) {
       if (run !== "play") return;
-      const beat = ((performance.now() - origin) * state.tempo) / 60000;
+      const elapsed = stamp - origin - (data.offset || 0);
+      const beat = (elapsed * state.tempo) / 60000;
       if (beat < -0.38) return;
       const i = target(events, beat);
       if (i < 0 || results[i] !== undefined) {
         errors++;
-        $("prompt").textContent = "Between notes";
+        const nearest = events.reduce((a, b) =>
+          Math.abs(a.beat - beat) <= Math.abs(b.beat - beat) ? a : b,
+        );
+        const distance = delta(
+          Math.round(elapsed - (nearest.beat * 60000) / state.tempo),
+        );
+        extras.push(position(nearest, firstBar()) + " · " + distance);
+        $("timingNow").textContent =
+          "Extra · " + distance + " vs note " + (events.indexOf(nearest) + 1);
         return;
       }
       results[i] = step === 5 || events[i].name === p;
-      draw(results[i] ? "On time!" : "Play " + events[i].name);
-      if (step === 5) click(false, true);
+      const ms = Math.round(elapsed - (events[i].beat * 60000) / state.tempo);
+      hits[i] = { ms, wrong: results[i] ? null : p };
+      draw(
+        "Note " +
+          (i + 1) +
+          " · " +
+          delta(ms) +
+          (results[i] ? "" : " · wanted " + events[i].name),
+      );
       if (step === 6) {
         keys[p].dataset.result = results[i] ? "good" : "bad";
-        play(60 + pitch.indexOf(p));
+        play(midi ?? 60 + pitch.indexOf(p));
       }
       return;
     }
     const e = events[index],
       ok = p === e.name;
-    play(60 + pitch.indexOf(p));
+    play(midi ?? 60 + pitch.indexOf(p));
     if (!attempted) {
       results[index] = ok;
       if (step === 1) {
@@ -285,25 +328,50 @@ export function journey({ data, save, keys, play, resume, unlock, click }) {
   function stop(redraw = true) {
     if (!run) return;
     cancelAnimationFrame(frame);
+    track?.stop();
+    track = null;
     run = null;
     $("listen").textContent = "▶ Listen";
     if (timed()) $("begin").textContent = "Start";
     if (redraw) reset();
   }
   function start(mode) {
-    unlock();
     reset();
+    track = unlock();
     run = mode;
     $("listen").textContent = "Stop";
     if (timed()) $("begin").textContent = mode === "play" ? "Stop" : "Start";
     if (mode === "play") $("listen").textContent = "▶ Listen";
     const period = 60000 / state.tempo;
-    origin = performance.now() + (mode === "play" ? 4 * period : 0);
+    const lead = mode === "play" ? 4 : 0;
+    origin = (track?.audibleStart() ?? performance.now()) + lead * period;
+    const last = events.at(-1);
+    const end = last.beat + last.length;
+    // Schedule the short exercise up front. Rendering cannot delay a beat.
+    if (track) {
+      for (let n = -lead; n < end; n++) {
+        const ms = (n + lead) * period;
+        if (n < 0 || step === 5) track.click(ms, n % 4 === 0);
+        if (n >= 0 && step >= 2 && step !== 5 && n % 2 === 0) {
+          const abs = n + (step === 3 ? 16 : 0);
+          const chord = abs === 30 ? [48, 55, 64] : chords[Math.floor(abs / 4)];
+          chord.forEach((note) => play(note, 0.22, track.time(ms), track.bus));
+        }
+      }
+      if (mode === "listen")
+        for (const event of events)
+          play(
+            60 + pitch.indexOf(event.name),
+            1,
+            track.time(event.beat * period),
+            track.bus,
+          );
+    }
     let pulse = mode === "play" ? -5 : -1,
       cursor = -1;
     function tick() {
+      if (track && pulse < -1) origin = track.audibleStart() + lead * period;
       const beat = (performance.now() - origin) / period;
-      const last = events.at(-1);
       if (beat >= last.beat + last.length) {
         if (mode === "listen") stop();
         else finish();
@@ -311,28 +379,28 @@ export function journey({ data, save, keys, play, resume, unlock, click }) {
       }
       if (Math.floor(beat) > pulse) {
         pulse = Math.floor(beat);
-        if (pulse < 0 || step === 5) click(pulse % 4 === 0);
         if (pulse < 0)
           $("prompt").textContent = "Count in · " + (pulse + 5) + " / 4";
-        if (pulse >= 0 && step >= 2 && step !== 5 && pulse % 2 === 0) {
-          const chord =
-            pulse + (step === 3 ? 16 : 0) === 30
-              ? [48, 55, 64]
-              : chords[Math.floor(pulse / 4) + (step === 3 ? 4 : 0)];
-          chord.forEach((n) => play(n, 0.22));
-        }
       }
-      if (events[cursor + 1]?.beat <= beat) {
-        if (mode === "play" && cursor >= 0) results[cursor] ??= false;
+      while (events[cursor + 1]?.beat <= beat) {
+        if (mode === "play" && cursor >= 0 && results[cursor] === undefined) {
+          results[cursor] = false;
+          $("timingNow").textContent = "Note " + (cursor + 1) + " · Missed";
+        }
         index = ++cursor;
-        if (mode === "listen") play(60 + pitch.indexOf(events[index].name));
+
         draw(mode === "listen" ? "Listening · " + events[index].name : "");
       }
       frame = requestAnimationFrame(tick);
     }
     tick();
   }
-  $("tap").onclick = () => answer("C");
+  $("tap").onpointerdown = (e) => {
+    if (e.button === 0) answer("C", e.timeStamp);
+  };
+  $("tap").onclick = (e) => {
+    if (!e.detail) answer("C", e.timeStamp);
+  };
   window.addEventListener("keydown", (e) => {
     if (
       active &&
@@ -342,7 +410,7 @@ export function journey({ data, save, keys, play, resume, unlock, click }) {
       !document.querySelector("dialog").open
     ) {
       e.preventDefault();
-      if (!e.repeat) answer("C");
+      if (!e.repeat) answer("C", e.timeStamp);
     }
   });
   window.addEventListener("hashchange", route);

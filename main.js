@@ -1,3 +1,4 @@
+import { piano, transport, knock } from "./instrument";
 import "@fontsource-variable/manrope";
 import "@vexflow-fonts/bravura/index.css";
 import {
@@ -52,7 +53,12 @@ for (const p of pitch) {
     whites++;
     key.textContent = p;
   }
-  key.onclick = () => answer(p);
+  key.onpointerdown = (e) => {
+    if (e.button === 0) answer(p, e.timeStamp);
+  };
+  key.onclick = (e) => {
+    if (!e.detail) answer(p, e.timeStamp);
+  };
   $("piano").append(key);
 }
 function sound() {
@@ -61,11 +67,13 @@ function sound() {
   $("sound").ariaLabel = data.muted ? "Enable piano sound" : "Mute piano";
   icons();
 }
-function play(number, volume = 1) {
+function play(number, volume = 1, at, output) {
   if (data.muted || !window.AudioContext) return;
   audio ??= new AudioContext();
   audio.resume();
-  const t = audio.currentTime;
+  const t = at ?? audio.currentTime;
+  const bus = output ?? audio.destination;
+  if (piano(audio, number, volume, t, bus)) return;
   [0.19, 0.088, 0.042, 0.018, 0.009].forEach((amp, i) => {
     const osc = audio.createOscillator(),
       gain = audio.createGain();
@@ -74,12 +82,13 @@ function play(number, volume = 1) {
     gain.gain.setValueAtTime(0, t);
     gain.gain.linearRampToValueAtTime(amp * volume, t + 0.006);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.5 / (1 + i * 0.45));
-    osc.connect(gain).connect(audio.destination);
-    osc.start();
+    osc.connect(gain).connect(bus);
+    osc.start(t);
     osc.stop(t + 1.6);
   });
 }
 $("sound").onclick = () => {
+  lesson?.stop();
   data.muted = !data.muted;
   save();
   sound();
@@ -116,9 +125,9 @@ function reset() {
   update();
   next();
 }
-function answer(p) {
+function answer(p, stamp, midi) {
   if (dialog.open || document.hidden) return;
-  if (lesson?.active) return lesson.answer(p);
+  if (lesson?.active) return lesson.answer(p, stamp, midi);
   if (!note || delay) return;
   const elapsed = performance.now() - start;
   const ok = note.name === p;
@@ -138,7 +147,12 @@ function answer(p) {
   delay = setTimeout(next, ok ? 440 : 1350);
   update();
   save();
-  play(note.midi + pitch.indexOf(p) - pitch.indexOf(note.name));
+  play(
+    midi ??
+      (data.middle
+        ? 60 + pitch.indexOf(p)
+        : note.midi + pitch.indexOf(p) - pitch.indexOf(note.name)),
+  );
 }
 function render() {
   for (const b of $("modes").children) {
@@ -170,8 +184,19 @@ document.onvisibilitychange = () => {
 $("settings").onclick = () => {
   show(
     "Practice settings",
-    '<label><input type="checkbox" id="labels"> Show piano labels</label><p>Free practice: Treble F4–F5 · Bass G2–A3. Ode to Joy: C4–G4</p><p>Play any octave using the piano, MIDI or letters A–G. Slow or missed notes appear more often.</p>',
+    '<label><input type="checkbox" id="labels"> Show piano labels</label><label><input type="checkbox" id="middle"> Same octave for both clefs (C4–B4)</label><p>Applies to screen and letter keys. MIDI always sounds the key you play.</p><label>Timing correction (ms) <input type="number" id="offset" min="-300" max="300" step="5"></label><p>Positive values subtract delay from taps. Leave at zero unless you know your setup adds a consistent delay. Reset when switching devices.</p><a href="/piano/credits.txt" target="_blank">Salamander Grand Piano · Alexander Holm</a><p>Free practice: Treble F4–F5 · Bass G2–A3. Ode to Joy: C4–G4</p><p>Play any octave using the piano, MIDI or letters A–G. Slow or missed notes appear more often.</p>',
   );
+  $("middle").checked = !!data.middle;
+  $("middle").onchange = (e) => {
+    data.middle = e.target.checked;
+    save();
+  };
+  $("offset").value = data.offset ?? 0;
+  $("offset").onchange = (e) => {
+    data.offset = Math.min(300, Math.max(-300, Math.round(+e.target.value)));
+    e.target.value = data.offset;
+    save();
+  };
   $("labels").checked = !data.hide;
   $("labels").onchange = (e) => {
     data.hide = !e.target.checked;
@@ -230,7 +255,7 @@ function connect() {
   for (const i of inputs)
     i.onmidimessage = (e) => {
       const p = midiAnswer(e.data);
-      if (p) answer(p);
+      if (p) answer(p, e.timeStamp, e.data[1]);
     };
   midiStatus(inputs.length > 0);
   return inputs.length;
@@ -273,7 +298,7 @@ document.onkeydown = (e) => {
     !e.metaKey &&
     /^[a-g]$/i.test(e.key)
   )
-    answer(e.key.toUpperCase());
+    answer(e.key.toUpperCase(), e.timeStamp);
 };
 let lesson;
 render();
@@ -286,22 +311,14 @@ lesson = journey({
   keys,
   play,
   resume: next,
-  click(accent, tap = false) {
-    if (data.muted || !audio) return;
-    const t = audio.currentTime;
-    const osc = audio.createOscillator(),
-      gain = audio.createGain();
-    osc.frequency.value = tap ? 660 : accent ? 1650 : 1100;
-    gain.gain.setValueAtTime(0.2, t);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
-    osc.connect(gain).connect(audio.destination);
-    osc.start(t);
-    osc.stop(t + 0.05);
-  },
   unlock() {
-    if (!data.muted && window.AudioContext) {
-      audio ??= new AudioContext();
-      audio.resume();
-    }
+    if (data.muted || !window.AudioContext) return;
+    audio ??= new AudioContext();
+    audio.resume();
+    const track = transport(audio);
+    return {
+      ...track,
+      click: (ms, accent) => knock(audio, track.time(ms), track.bus, accent),
+    };
   },
 });
