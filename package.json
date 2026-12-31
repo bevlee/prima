@@ -1,0 +1,24 @@
+{
+  "name": "prima",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --test",
+    "dev": "vite",
+    "build": "vite build",
+    "smoke": "node check.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@vexflow-fonts/bravura": "^1.0.2",
+    "lucide": "^1.98.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "vite": "^8.4.6"
+  }
+}

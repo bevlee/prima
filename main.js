@@ -1,0 +1,273 @@
+import "@fontsource-variable/manrope";
+import "@vexflow-fonts/bravura/index.css";
+import {
+  createIcons,
+  ChartNoAxesColumn,
+  Settings2,
+  Shuffle,
+  Piano,
+  Target,
+  Timer,
+  Flame,
+  RotateCcw,
+  X,
+  Volume2,
+  VolumeX,
+} from "lucide";
+import { pitch, pool, choose, midiAnswer } from "./trainer";
+const $ = (id) => document.getElementById(id);
+const icons = () =>
+  createIcons({
+    icons: {
+      ChartNoAxesColumn,
+      Settings2,
+      Shuffle,
+      Piano,
+      Target,
+      Timer,
+      Flame,
+      RotateCcw,
+      X,
+      Volume2,
+      VolumeX,
+    },
+  });
+const dialog = document.querySelector("dialog");
+const data = JSON.parse(
+  localStorage.getItem("prima1") || '{"mode":"Treble","stats":{}}',
+);
+const save = () => localStorage.setItem("prima1", JSON.stringify(data));
+let note, start, delay, session, audio, access;
+const keys = {};
+let whites = 0;
+for (const p of pitch) {
+  const key = document.createElement("button");
+  keys[p] = key;
+  key.ariaLabel = p;
+  if (p.includes("♯")) {
+    key.className = "black";
+    key.style.left = (100 * whites) / 7 + "%";
+  } else {
+    whites++;
+    key.textContent = p;
+  }
+  key.onclick = () => answer(p);
+  $("piano").append(key);
+}
+function sound() {
+  $("sound").innerHTML =
+    '<i data-lucide="' + (data.muted ? "volume-x" : "volume-2") + '"></i>';
+  $("sound").ariaLabel = data.muted ? "Enable piano sound" : "Mute piano";
+  icons();
+}
+function play(number) {
+  if (data.muted || !window.AudioContext) return;
+  audio ??= new AudioContext();
+  audio.resume();
+  const t = audio.currentTime;
+  [0.19, 0.088, 0.042, 0.018, 0.009].forEach((amp, i) => {
+    const osc = audio.createOscillator(),
+      gain = audio.createGain();
+    osc.frequency.value =
+      440 * 2 ** ((number - 69) / 12) * (i + 1) * (1 + i * i * 0.00012);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(amp, t + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.5 / (1 + i * 0.45));
+    osc.connect(gain).connect(audio.destination);
+    osc.start();
+    osc.stop(t + 1.6);
+  });
+}
+$("sound").onclick = () => {
+  data.muted = !data.muted;
+  save();
+  sound();
+};
+function next() {
+  clearTimeout(delay);
+  delay = null;
+  note = choose(data.mode, data.stats, note?.name);
+  const treble = note.clef === "Treble";
+  $("clef").textContent = treble ? "\uE050" : "\uE062";
+  $("clef").setAttribute("y", treble ? 137 : 93);
+  $("note").setAttribute("transform", "translate(287 " + note.y + ")");
+  const up = note.y > 115;
+  const stem = $("note").querySelector("rect");
+  stem.setAttribute("x", up ? 24 : 0);
+  stem.setAttribute("y", up ? -79 : 1);
+  $("prompt").textContent = "Play the note";
+  for (const el of [$("note"), $("prompt"), ...Object.values(keys)])
+    el.removeAttribute("data-result");
+  start = performance.now();
+}
+function update() {
+  $("accuracy").textContent = session.count
+    ? Math.round((session.right / session.count) * 100) + "%"
+    : "—";
+  $("time").textContent = session.count
+    ? (session.ms / session.count / 1000).toFixed(2) + "s"
+    : "—";
+  $("streak").textContent = session.streak;
+}
+function reset() {
+  session = { right: 0, count: 0, ms: 0, streak: 0 };
+  update();
+  next();
+}
+function answer(p) {
+  if (!note || delay || dialog.open || document.hidden) return;
+  const elapsed = performance.now() - start;
+  const ok = note.name === p;
+  const stat = (data.stats[note.id] ??= { right: 0, count: 0, ms: 0 });
+  for (const s of [stat, session]) {
+    s.count++;
+    s.ms += elapsed;
+    s.right += Number(ok);
+  }
+  session.streak = ok ? session.streak + 1 : 0;
+  $("prompt").textContent = ok
+    ? "Correct · " + p
+    : "You played " + p + " · Answer: " + note.name;
+  for (const el of [$("note"), $("prompt"), keys[p]])
+    el.dataset.result = ok ? "good" : "bad";
+  keys[note.name].dataset.result = "good";
+  delay = setTimeout(next, ok ? 440 : 1350);
+  update();
+  save();
+  play(note.midi + pitch.indexOf(p) - pitch.indexOf(note.name));
+}
+function render() {
+  for (const b of $("modes").children) {
+    b.setAttribute("aria-pressed", b.dataset.mode === data.mode);
+    b.onclick = () => {
+      if (data.mode !== b.dataset.mode) {
+        data.mode = b.dataset.mode;
+        save();
+        render();
+        reset();
+      }
+    };
+  }
+  $("piano").classList.toggle("hidden", !!data.hide);
+  sound();
+}
+function show(title, html) {
+  $("content").innerHTML = "<h2>" + title + "</h2>" + html;
+  dialog.showModal();
+}
+dialog.onclose = () => {
+  start = performance.now();
+};
+document.onvisibilitychange = () => {
+  start = performance.now();
+};
+$("settings").onclick = () => {
+  show(
+    "Practice settings",
+    '<label><input type="checkbox" id="labels"> Show piano labels</label><p>Treble F4–F5 · Bass G2–A3</p><p>Play any octave using the piano, MIDI or letters A–G. Slow or missed notes appear more often.</p>',
+  );
+  $("labels").checked = !data.hide;
+  $("labels").onchange = (e) => {
+    data.hide = !e.target.checked;
+    save();
+    render();
+  };
+};
+$("reset").onclick = () => {
+  show(
+    "Restart session?",
+    '<p>Session counters will reset. Your progress will be kept.</p><button id="confirm">Restart session</button>',
+  );
+  $("confirm").onclick = () => {
+    dialog.close();
+    reset();
+  };
+};
+$("history").onclick = () => {
+  show(
+    "Progress",
+    "<p>All sessions · " +
+      data.mode +
+      "</p><table><tr><th>Note</th><th>Tries</th><th>Accuracy</th><th>Avg. time</th></tr>" +
+      pool(data.mode)
+        .map(({ id }) => {
+          const s = data.stats[id];
+          return (
+            "<tr><td>" +
+            id +
+            "</td><td>" +
+            (s?.count || 0) +
+            "</td><td>" +
+            (s ? Math.round((s.right / s.count) * 100) + "%" : "—") +
+            "</td><td>" +
+            (s ? (s.ms / s.count / 1000).toFixed(2) + "s" : "—") +
+            "</td></tr>"
+          );
+        })
+        .join("") +
+      "</table>",
+  );
+};
+function midiStatus(active) {
+  const button = $("midi");
+  button.lastElementChild.toggleAttribute("data-active", active);
+  button.lastElementChild.textContent = active
+    ? "MIDI connected"
+    : "Connect MIDI";
+  button.ariaLabel = active ? "Disconnect MIDI" : "Connect MIDI";
+}
+function connect() {
+  const inputs = [...access.inputs.values()].filter(
+    (i) => i.state === "connected",
+  );
+  for (const i of inputs)
+    i.onmidimessage = (e) => {
+      const p = midiAnswer(e.data);
+      if (p) answer(p);
+    };
+  midiStatus(inputs.length > 0);
+  return inputs.length;
+}
+$("midi").onclick = async () => {
+  if (!navigator.requestMIDIAccess)
+    return show(
+      "MIDI unavailable",
+      "<p>Try Chrome or Edge on localhost or HTTPS.</p>",
+    );
+  if (access && connect()) {
+    for (const i of access.inputs.values()) i.onmidimessage = null;
+    access.onstatechange = null;
+    access = null;
+    midiStatus(false);
+    return;
+  }
+  try {
+    audio ??= new AudioContext();
+    await audio.resume();
+    access = await navigator.requestMIDIAccess();
+    access.onstatechange = connect;
+    if (!connect())
+      show(
+        "Waiting for MIDI",
+        "<p>Plug in your piano. It will connect automatically.</p>",
+      );
+  } catch {
+    show(
+      "MIDI unavailable",
+      "<p>Check MIDI permissions in your browser and try again.</p>",
+    );
+  }
+};
+document.onkeydown = (e) => {
+  if (
+    !e.repeat &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    !e.metaKey &&
+    /^[a-g]$/i.test(e.key)
+  )
+    answer(e.key.toUpperCase());
+};
+render();
+await document.fonts.load("88px Bravura");
+reset();

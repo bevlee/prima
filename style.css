@@ -1,0 +1,334 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background:
+    radial-gradient(#dedeea 0.7px, transparent 0.9px) 50% 0/18px 18px,
+    #f6f6fb;
+  color: #212237;
+  font:
+    600 15px "Manrope Variable",
+    sans-serif;
+  --purple: #7049ef;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 10px;
+  padding: 10px;
+  touch-action: manipulation;
+}
+button:hover {
+  background: #ededf7;
+}
+button:focus-visible {
+  outline: 3px solid #ac99ff;
+  outline-offset: 1px;
+}
+.lucide {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.9;
+}
+header {
+  background: white;
+  border-bottom: 1px solid #e6e6ef;
+}
+nav,
+.toolbar,
+footer,
+footer div,
+h1,
+#modes {
+  display: flex;
+  align-items: center;
+}
+nav {
+  max-width: 1160px;
+  margin: auto;
+  height: 78px;
+  gap: 8px;
+  padding: 0 5%;
+  color: #52536a;
+}
+h1 {
+  font-size: 26px;
+  font-weight: 850;
+  letter-spacing: -1.3px;
+  gap: 10px;
+  margin-right: auto;
+  color: #212237;
+}
+#history {
+  font-weight: 750;
+  font-size: 14px;
+  margin-right: 12px;
+}
+main {
+  width: min(740px, 92%);
+  margin: clamp(24px, 6vh, 74px) auto;
+}
+.toolbar {
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+#modes {
+  background: #e9e9f3;
+  padding: 4px;
+  border-radius: 15px;
+  color: #636480;
+}
+#modes button,
+#midi {
+  padding: 0 20px;
+  height: 42px;
+  font-size: 14px;
+  font-weight: 750;
+}
+#modes span {
+  font: 26px Georgia;
+  line-height: 1;
+}
+#modes button[aria-pressed="true"] {
+  background: white;
+  color: #653fe1;
+  box-shadow: 0 2px 5px #1c16421c;
+}
+#midi {
+  background: white;
+  border: 1px solid #dedee9;
+  box-shadow: 0 2px 3px #22224208;
+  color: #494962;
+  border-radius: 12px;
+}
+#midi:hover {
+  border-color: var(--purple);
+}
+section,
+dialog {
+  border: 1px solid #e3e3ef;
+  border-radius: 26px;
+  background: white;
+  box-shadow:
+    0 16px 42px #2821640a,
+    0 3px 6px #28216406;
+  padding: 16px 7% 6%;
+}
+#staff {
+  display: block;
+  width: 100%;
+  font: 88px Bravura;
+  fill: currentColor;
+  color: #202033;
+}
+#note {
+  color: var(--purple);
+}
+#prompt {
+  text-align: center;
+  color: #6b6c84;
+  margin: 0 0 20px;
+  height: 23px;
+}
+#piano {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  padding: 0;
+  background: #222331;
+  box-shadow:
+    0 0 0 6px #222331,
+    0 9px 0 4px #151623,
+    0 15px 20px #16173325;
+  border-radius: 9px;
+  height: clamp(155px, 23vh, 214px);
+  margin: 28px 6px 12px;
+}
+#piano button {
+  width: calc(100% / 7);
+  align-items: end;
+  padding-bottom: 16px;
+  background: linear-gradient(#e6e6ef, #fff 22%, #fdfdff);
+  border: 1px solid #282836;
+  border-radius: 5px 5px 9px 9px;
+  box-shadow: inset 0 -6px #dedee7;
+  color: #64647d;
+  font-size: 18px;
+  font-weight: 800;
+}
+#piano .black {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  z-index: 1;
+  height: 61%;
+  width: 8.6%;
+  background: linear-gradient(#141420, #343546);
+  box-shadow:
+    inset 0 -8px #141420,
+    inset 0 -10px #525368,
+    0 5px 5px #191a2940;
+}
+#piano button:hover {
+  background: #ece8ff;
+}
+#piano .black:hover {
+  background: #454362;
+}
+#piano.hidden button {
+  color: transparent;
+}
+[data-result="good"] {
+  color: #108466 !important;
+}
+[data-result="bad"] {
+  color: #db425d !important;
+}
+#piano [data-result="good"] {
+  background: #b6f4df;
+}
+#piano [data-result="bad"] {
+  background: #ffb6c1;
+}
+footer {
+  margin: 29px 4%;
+  justify-content: space-between;
+  color: #72738a;
+  font-size: 13px;
+}
+footer div {
+  gap: 13px;
+}
+footer div svg.lucide {
+  color: var(--purple);
+  background: #eae5ff;
+  padding: 10px;
+  width: 43px;
+  height: 43px;
+  border-radius: 14px;
+}
+footer div:nth-child(2) svg.lucide {
+  color: #297ba1;
+  background: #def0fc;
+}
+footer div:nth-child(3) svg.lucide {
+  color: #e17439;
+  background: #ffeadb;
+}
+b {
+  display: block;
+  font-size: 21px;
+  font-weight: 800;
+  color: #212237;
+}
+dialog {
+  width: min(420px, 93%);
+  padding: 24px;
+  color: inherit;
+  max-height: 85vh;
+}
+dialog::backdrop {
+  background: #18172e52;
+}
+form {
+  float: right;
+}
+h2 {
+  margin: 4px 0 20px;
+}
+p {
+  color: #65657b;
+  line-height: 1.6;
+}
+table {
+  width: 100%;
+  text-align: right;
+  font-size: 14px;
+}
+td,
+th {
+  padding: 5px;
+  border-bottom: 1px solid #eeeeff;
+}
+#confirm {
+  background: var(--purple);
+  color: white;
+}
+@media (max-width: 620px) {
+  nav {
+    height: 65px;
+    gap: 0;
+    padding: 0 3%;
+  }
+  #history {
+    margin: 0;
+  }
+  h1 {
+    font-size: 22px;
+  }
+  #modes button,
+  #midi {
+    padding: 0 10px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  #midi span,
+  footer div svg.lucide {
+    display: none;
+  }
+  #midi {
+    position: relative;
+  }
+  #midi:has(span[data-active]) {
+    color: green;
+  }
+  section {
+    padding: 24px 4% 32px;
+  }
+  #staff {
+    margin: 8px 0 22px;
+  }
+  #piano {
+    height: 39vw;
+  }
+  #piano button {
+    font-size: 15px;
+  }
+  footer {
+    margin: 22px 3%;
+  }
+}
+@media (min-width: 621px) and (max-height: 850px) {
+  nav {
+    height: 62px;
+  }
+  main {
+    margin: 20px auto;
+  }
+  .toolbar {
+    margin-bottom: 12px;
+  }
+  section {
+    padding: 4px 7% 28px;
+  }
+  #staff {
+    height: clamp(155px, 26vh, 218px);
+  }
+  #piano {
+    margin-top: 18px;
+  }
+  #prompt {
+    margin-bottom: 12px;
+  }
+  footer {
+    margin-top: 18px;
+  }
+}

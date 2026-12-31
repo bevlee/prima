@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: notes-ingress
+  namespace: notes
+  labels:
+    app: notes
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - notes.bevsoft.com
+      secretName: notes-tls
+  rules:
+    - host: notes.bevsoft.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: notes
+                port:
+                  number: 80

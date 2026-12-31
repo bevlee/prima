@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Prima · Note practice</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <h1>
+          <svg viewBox="0 0 40 40" width="38" aria-hidden="true">
+            <rect width="40" height="40" rx="13" fill="#7049ef" />
+            <path
+              d="M10 19v8m7-16v19m7-22v17m7-11v6"
+              stroke="white"
+              stroke-width="4"
+              stroke-linecap="round"
+            /></svg
+          >Prima
+        </h1>
+        <button id="history">
+          <i data-lucide="chart-no-axes-column"></i>Progress
+        </button>
+        <button id="sound" aria-label="Mute piano"></button>
+        <button id="settings" aria-label="Practice settings">
+          <i data-lucide="settings-2"></i>
+        </button>
+      </nav>
+    </header>
+    <main>
+      <div class="toolbar">
+        <div id="modes" role="group" aria-label="Clef">
+          <button data-mode="Treble"><span>𝄞</span>Treble</button
+          ><button data-mode="Bass"><span>𝄢</span>Bass</button
+          ><button data-mode="Mixed"><i data-lucide="shuffle"></i>Mixed</button>
+        </div>
+        <button id="midi" aria-label="Connect MIDI">
+          <i data-lucide="piano"></i><span>Connect MIDI</span>
+        </button>
+      </div>
+      <section>
+        <svg
+          id="staff"
+          viewBox="0 0 600 230"
+          role="img"
+          aria-label="Note to identify"
+        >
+          <path
+            d="M40 71H560 M40 93H560 M40 115H560 M40 137H560 M40 159H560 M41 71V159 M559 71V159"
+            stroke="currentColor"
+            stroke-width="1.9"
+          />
+          <text x="62" id="clef"></text>
+          <g id="note" fill="currentColor">
+            <text>&#xE0A4;</text>
+            <rect width="2.8" height="78" />
+          </g>
+        </svg>
+        <div id="prompt" role="status"></div>
+        <div id="piano" aria-label="One octave piano"></div>
+      </section>
+      <footer>
+        <div>
+          <i data-lucide="target"></i><span>Accuracy<b id="accuracy"></b></span>
+        </div>
+        <div>
+          <i data-lucide="timer"></i><span>Avg. time<b id="time"></b></span>
+        </div>
+        <div>
+          <i data-lucide="flame"></i><span>Streak<b id="streak"></b></span>
+        </div>
+        <button id="reset" aria-label="Restart session">
+          <i data-lucide="rotate-ccw"></i>
+        </button>
+      </footer>
+    </main>
+    <dialog>
+      <form method="dialog">
+        <button aria-label="Close"><i data-lucide="x"></i></button>
+      </form>
+      <div id="content"></div>
+    </dialog>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
