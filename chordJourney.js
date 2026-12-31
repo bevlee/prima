@@ -1,0 +1,448 @@
+import {
+  lessons,
+  midiFor,
+  label,
+  average,
+  gesture,
+  same,
+  windowMs,
+} from "./chords";
+import { chordSheet } from "./sheet";
+import { target } from "./ode";
+import { delta } from "./timing";
+
+const $ = (id) => document.getElementById(id);
+const names = (notes) => [...notes].map(label).join(" + ");
+const ms = (n) => (n == null ? "—" : n + " ms");
+
+export function chordJourney({ data, save, keys, play, unlock }) {
+  const state = (data.chords ??= { step: 0, tempo: 60, best: {} });
+  let active = false,
+    step,
+    shapes,
+    index,
+    together,
+    results,
+    records,
+    selection,
+    firstTry,
+    started,
+    mark;
+  let pending = [],
+    auto,
+    timer,
+    frame,
+    track,
+    origin,
+    period,
+    running = false,
+    extra,
+    events;
+  const held = new Map();
+  const timed = () => step === 6 && together;
+  const current = () => shapes[index];
+  const buttons = {
+    ...keys,
+    c: $("bassPads").children[0],
+    g: $("bassPads").children[1],
+  };
+  function clear() {
+    clearTimeout(auto);
+    clearTimeout(timer);
+    pending = [];
+    held.clear();
+    selection = [];
+    for (const button of Object.values(buttons)) {
+      delete button.dataset.hint;
+      delete button.dataset.result;
+    }
+  }
+  function cancel() {
+    cancelAnimationFrame(frame);
+    track?.stop();
+    track = null;
+    running = false;
+    clear();
+  }
+  function leave() {
+    if (!active) return;
+    cancel();
+    active = false;
+    document.body.classList.remove("multi", "noLabels");
+    for (const id of ["bassPads", "chordActions", "chordInfo"])
+      $(id).hidden = true;
+  }
+  function load(s, mode = state.modes?.[s] ?? s !== 0) {
+    cancel();
+    step = state.step = s;
+    together = mode;
+    save();
+    const [, list, tip] = lessons[s];
+    shapes = list;
+    const passed = (i) =>
+      ["build", "together", "mixed"].some((key) => state.best[i]?.[key] >= 80);
+    events = list.map((_, beat) => ({ beat, length: 1 }));
+    document.body.classList.toggle("noLabels", s === 2);
+    $("journey").innerHTML = `
+   <div class="title"><div><small>ODE TO JOY　 /　 CHAPTER 02</small><h2>Play together</h2></div>
+   <select id="steps" aria-label="Chord lesson">${lessons.map(([t], i) => `<option value="${i}" ${i === s ? "selected" : ""}>${i + 1}. ${t} ${passed(i) ? "✓" : ""}</option>`).join("")}</select></div>
+   <div class="track">${lessons.map(([t], i) => `<button aria-label="${t}" title="${t}" class="${i === s ? "current" : passed(i) ? "done" : ""}"></button>`).join("")}</div>
+   <p>${s === 6 && !mode ? "Rehearse each stack without a clock. Switch to Play together for the timed round." : s < 2 ? (mode ? lessons[1][2] : lessons[0][2]) : tip}</p>
+   <div class="chordModes"><button aria-pressed="${!mode}">One at a time</button><button aria-pressed="${mode}">Play together</button></div>
+   <div class="actions"><button id="listen">▶ Listen</button>
+   ${timed() ? `<select id="tempo" aria-label="Tempo">${[48, 60, 72, 84, 96].map((v) => `<option value="${v}" ${state.tempo === v ? "selected" : ""}>${v} BPM</option>`).join("")}</select><button id="begin" class="primary">Start</button>` : ""}
+   <button id="again">Restart</button></div>`;
+    $("steps").onchange = (e) => load(+e.target.value);
+    document
+      .querySelectorAll(".track button")
+      .forEach((b, i) => (b.onclick = () => load(i)));
+    document.querySelectorAll(".chordModes button").forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          if (together === !!i) return;
+          const keep =
+            !running && index < shapes.length && step !== 6 ? index : 0;
+          const previous = records.slice(0, keep);
+          (state.modes ??= {})[s] = !!i;
+          load(s, !!i);
+          if (keep) {
+            records = previous;
+            results = previous.map(() => true);
+            index = keep;
+            present();
+          }
+        }),
+    );
+    $("again").onclick = () => load(s);
+    if (timed()) {
+      $("tempo").onchange = (e) => {
+        state.tempo = +e.target.value;
+        load(s);
+      };
+      $("begin").onclick = () => (running ? load(s) : start());
+    }
+    $("listen").onclick = () => {
+      if (running) return;
+      const notes = current() || shapes[0];
+      for (const n of notes) play(midiFor(n), 0.75);
+    };
+    $("piano").hidden = false;
+    $("bassPads").hidden = s !== 7;
+    $("chordInfo").hidden = false;
+    $("chordActions").hidden = together;
+    $("chordActions").innerHTML =
+      `<button id="undo">Clear</button><button class="primary" id="checkChord">Check</button>`;
+    $("undo").onclick = () => {
+      clear();
+      paint("Try again");
+    };
+    $("checkChord").onclick = () => {
+      if (results[index]) return advance();
+      if (!selection.length) return;
+      for (const n of selection) play(midiFor(n), 0.75);
+      grade(index, selection, performance.now());
+    };
+    index = extra = 0;
+    results = [];
+    records = [];
+    present();
+  }
+  function present() {
+    clear();
+    firstTry = true;
+    started = performance.now();
+    if (step < 4 || !index)
+      mark = chordSheet(
+        $("sheet"),
+        step < 4 ? [current()] : shapes,
+        step === 7,
+      );
+    mark(step < 4 ? 0 : index, step < 4 ? [] : results);
+    paint(
+      timed()
+        ? "Start for a four-beat count-in"
+        : step === 0 && index === 0
+          ? "Start with C and E. They share one stem."
+          : together
+            ? "Play " +
+              current().length +
+              (current().length === 1 ? " note" : " notes within 180 ms")
+            : "Select " + current().length + " · Check to hear the stack",
+    );
+  }
+  function paint(message) {
+    const ok = results[index] && !timed();
+    $("prompt").textContent = message;
+    $("chordInfo").innerHTML =
+      `<span>${index + 1} / ${shapes.length}</span>` +
+      Array.from(
+        { length: Math.max(selection.length, current().length) },
+        (_, i) =>
+          `<strong class="${selection[i] ? "filled" : ""}">${selection[i] ? label(selection[i]) : "·"}</strong>`,
+      ).join("");
+    for (const [n, b] of Object.entries(buttons)) {
+      delete b.dataset.hint;
+      delete b.dataset.result;
+      if (selection.includes(n)) {
+        if (ok) b.dataset.result = "good";
+        else if (!current().includes(n)) b.dataset.result = "bad";
+        else b.dataset.hint = "";
+      }
+    }
+    $("undo").hidden = together || ok;
+    $("checkChord").hidden = together;
+    $("checkChord").disabled = !ok && !selection.length;
+    $("checkChord").textContent = ok
+      ? index === shapes.length - 1
+        ? "See results"
+        : "Next →"
+      : "Check";
+  }
+  function advance() {
+    if (++index === shapes.length) return finish();
+    present();
+  }
+  function grade(i, notes, time, group) {
+    const shape = shapes[i],
+      correct = same(shape, notes),
+      valid = correct && (!group || group.valid);
+    const offset = timed()
+      ? Math.round(time - origin - i * period - (data.offset || 0))
+      : null;
+    const spread = group && shape.length > 1 && correct ? group.spread : null;
+    if (timed() || firstTry)
+      records[i] = {
+        together,
+        valid,
+        correct,
+        spread,
+        offset,
+        latency: !timed() && correct ? Math.round(time - started) : null,
+      };
+    firstTry = false;
+    results[i] = valid;
+    const missing = [...shape].filter((n) => !notes.includes(n));
+    const msg = notes.includes("?")
+      ? "Use C3 or G2 for bass and C4–B4 for melody"
+      : !correct
+        ? missing.length
+          ? "Missing " + names(missing)
+          : "Remove the extra note"
+        : !valid
+          ? !group.overlap
+            ? "Keep the first key down until the others land"
+            : ms(spread) + " apart · Try closer"
+          : spread != null
+            ? ms(spread) + " apart"
+            : "Correct · " + names(shape);
+    mark(step < 4 ? 0 : index, step < 4 ? [valid] : results);
+    if (valid && together && !timed()) auto = setTimeout(advance, 480);
+    paint(msg + (offset != null ? " · " + delta(offset) : ""));
+  }
+  function flush() {
+    clearTimeout(timer);
+    const group = pending;
+    pending = [];
+    if (!group.length) return;
+    const first = group[0].time;
+    const i = timed()
+      ? target(events, (first - origin - (data.offset || 0)) / period)
+      : index;
+    if (i < 0 || (records[i] && timed())) {
+      extra++;
+      paint("Extra attack · keep going");
+      return;
+    }
+    grade(
+      i,
+      group.map((p) => p.n),
+      first,
+      gesture(group),
+    );
+  }
+  function answer(p, stamp = performance.now(), midi, id) {
+    if (
+      index >= shapes.length ||
+      (!timed() && results[index]) ||
+      (timed() && !running)
+    )
+      return;
+    const n =
+      step === 7 && midi != null
+        ? midi === 48
+          ? "c"
+          : midi === 43
+            ? "g"
+            : midi >= 60 && midi <= 71
+              ? p
+              : "?"
+        : p;
+    if (n === "?") {
+      if (!together) {
+        paint("Use C3 or G2 for bass and C4–B4 for melody");
+        return;
+      }
+    }
+    if (timed() && stamp - origin - (data.offset || 0) < -0.38 * period) return;
+    play(midi ?? midiFor(n), 0.78);
+    if (!together) {
+      selection = selection.includes(n)
+        ? selection.filter((k) => k !== n)
+        : [...selection, n];
+      paint(selection.length + " selected");
+      return;
+    }
+    if (id == null) {
+      paint("Use held keys or switch to One at a time");
+      return;
+    }
+    if (held.has(id)) return;
+    if (pending.length && stamp - pending[0].time > windowMs) {
+      flush();
+      if (!timed() && results[index]) return;
+    }
+    const note = { n, time: stamp };
+    held.set(id, note);
+    if (!pending.length) timer = setTimeout(flush, windowMs);
+    pending.push(note);
+    selection = pending.map((x) => x.n);
+    paint(selection.length + " pressed");
+  }
+  function release(id, time) {
+    const note = held.get(id);
+    if (note) note.end = time;
+    held.delete(id);
+  }
+  function start() {
+    cancel();
+    present();
+    running = true;
+    $("listen").disabled = true;
+    $("begin").textContent = "Stop";
+    track = unlock();
+    period = 60000 / state.tempo;
+    origin = (track?.audibleStart() ?? performance.now()) + 4 * period;
+    if (track)
+      for (let i = -4; i < shapes.length; i++) {
+        const t = (i + 4) * period;
+        track.click(t, i % 4 === 0);
+        if (i >= 0 && i % 2 === 0)
+          play(i < 4 ? 48 : 43, 0.35, track.time(t), track.bus);
+      }
+    let previous = -5;
+    function tick() {
+      if (track && previous < -1) origin = track.audibleStart() + 4 * period;
+      const beat = Math.floor((performance.now() - origin) / period);
+      if (beat >= shapes.length) {
+        flush();
+        finish();
+        return;
+      }
+      if (beat !== previous && beat >= -4) {
+        previous = beat;
+        if (beat < 0)
+          $("prompt").textContent = "Count in · " + (beat + 5) + " / 4";
+        else {
+          index = beat;
+          for (let j = 0; j < index; j++) results[j] ??= false;
+          mark(index, results);
+          selection = [];
+          paint(
+            "Bar " +
+              (1 + Math.floor(index / 4)) +
+              " · Beat " +
+              ((index % 4) + 1),
+          );
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    tick();
+  }
+  function finish() {
+    cancel();
+    index = shapes.length;
+    const count = records.filter((r) => r?.valid).length;
+    const score = Math.round(
+      (100 * Math.max(0, count - extra)) / shapes.length,
+    );
+    const mode = records.some((r) => r.together !== together)
+      ? "mixed"
+      : together
+        ? "together"
+        : "build";
+    const stats = (state.best[step] ??= {});
+    stats[mode] = Math.max(score, stats[mode] ?? 0);
+    const measured = records.filter(Boolean);
+    const mean = (key) =>
+      average(
+        measured.filter((r) => r[key] != null).map((r) => Math.abs(r[key])),
+      );
+    stats.last = {
+      latency: mean("latency"),
+      spread: mean("spread"),
+      offset: mean("offset"),
+    };
+    save();
+    if (score >= 80)
+      $("steps").selectedOptions[0].textContent =
+        step + 1 + ". " + lessons[step][0] + " ✓";
+    $("chordInfo").hidden =
+      $("chordActions").hidden =
+      $("piano").hidden =
+      $("bassPads").hidden =
+        true;
+    $("listen").disabled = true;
+    if (timed()) $("begin").hidden = true;
+    $("prompt").textContent = "";
+    $("sheet").innerHTML =
+      `<div class="summary"><b>${score >= 80 ? "Lesson complete" : "Try once more"}</b>
+   <p>${score}% · ${measured.filter((r) => r.correct).length}/${shapes.length} correct shapes${extra ? " · " + extra + " extra" : ""}</p>
+   <button class="primary" id="continue">${score < 80 ? "Try again" : step === 7 ? "Back to pairs" : "Next · " + lessons[step + 1][0]}</button></div>
+   <div class="timing"><table>
+   ${!timed() ? `<tr><td>First response</td><td>${ms(mean("latency"))}</td></tr>` : ""}
+   ${together ? `<tr><td>Mean spread</td><td>${ms(mean("spread"))}</td></tr>` : ""}
+   ${timed() ? `<tr><td>Mean beat error</td><td>${ms(mean("offset"))}</td></tr>` : ""}
+   </table><details><summary>Review each shape</summary><table><tr><th>Notes</th><th>Shape</th><th>Spread</th><th>${timed() ? "Beat" : "Response"}</th></tr>${shapes
+     .map((shape, i) => {
+       const r = records[i];
+       return `<tr><td>${names(shape)}</td><td>${!r ? "Missed" : !r.correct ? "Retry" : r.valid ? "✓" : "Split"}</td><td>${ms(r?.spread)}</td><td>${timed() && r ? delta(r.offset) : ms(r?.latency)}</td></tr>`;
+     })
+     .join(
+       "",
+     )}</table></details><p>First attempts only. ${together ? "Notes must overlap within 180 ms." : "Timing and overlap are ungraded."}</p></div>`;
+    $("continue").onclick = () =>
+      load(score < 80 ? step : (step + 1) % lessons.length);
+  }
+  return {
+    get active() {
+      return active;
+    },
+    get bass() {
+      return active && step === 7;
+    },
+    enter() {
+      active = true;
+      document.body.classList.add("multi");
+      load(state.step);
+    },
+    answer,
+    release,
+    leave,
+    stop() {
+      if (running) load(step);
+      else if (current() && !results[index]) {
+        clear();
+        paint("Ready to resume");
+        started = performance.now();
+      }
+    },
+    progress(show) {
+      const last = state.best[step]?.last;
+      show(
+        "Play together",
+        `<table><tr><th>Lesson</th><th>Build</th><th>Play</th><th>Mixed</th></tr>${lessons.map(([t], i) => `<tr><td>${t}</td>${["build", "together", "mixed"].map((m) => `<td>${state.best[i]?.[m] != null ? state.best[i][m] + "%" : "—"}</td>`).join("")}</tr>`).join("")}</table>${last ? `<p>Last round · ${lessons[step][0]}<br>Response ${ms(last.latency)} · Spread ${ms(last.spread)} · Beat error ${ms(last.offset)}</p>` : ""}`,
+      );
+    },
+  };
+}

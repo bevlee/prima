@@ -539,3 +539,141 @@ th {
 .laneKey span {
   color: var(--purple);
 }
+#paths {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-bottom: 18px;
+}
+#paths a {
+  font-weight: 800;
+  font-size: 14px;
+  text-decoration: none;
+  color: #603bd4;
+  margin: 0;
+}
+#paths a:hover {
+  text-decoration: underline;
+}
+.chordModes {
+  display: flex;
+  gap: 4px;
+  background: #e9e9f3;
+  border-radius: 14px;
+  padding: 4px;
+  margin: 10px 0 14px;
+}
+.chordModes button {
+  flex: 1;
+  padding: 8px 0;
+  font-size: 14px;
+  color: #656482;
+}
+.chordModes [aria-pressed="true"] {
+  color: #603bd4;
+  background: white;
+  box-shadow: 0 2px 6px #2119581a;
+}
+.multi #prompt {
+  min-height: 22px;
+  height: auto;
+}
+#chordInfo,
+#chordActions,
+#bassPads {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#chordInfo {
+  margin: 7px 0 14px;
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+}
+#chordInfo span {
+  color: #74718b;
+  font-size: 13px;
+  margin-right: 8px;
+}
+#chordInfo strong {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 32px;
+  border: 1px dashed #c0bad4;
+  border-radius: 10px;
+  color: #6c53b5;
+}
+#chordInfo .filled,
+#bassPads [data-hint] {
+  background: #e8e2ff;
+  border: 1px solid #baa6fb;
+}
+#chordActions:not(:empty) {
+  margin-top: 24px;
+}
+#chordActions button {
+  min-width: 106px;
+}
+#bassPads button {
+  flex: 1;
+  border: 1px solid #cac6e1;
+  background: #f4f2ff;
+  touch-action: none;
+  user-select: none;
+}
+#piano,
+#bassPads {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.noLabels #piano button {
+  color: transparent !important;
+}
+.multi button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 520px) {
+  #paths {
+    gap: 14px;
+  }
+  #paths a,
+  .chordModes button {
+    font-size: 13px;
+  }
+  .multi .title h2 {
+    font-size: 21px;
+  }
+}
+.nextChapter {
+  display: inline-block;
+  margin-top: 16px;
+  font-weight: 800;
+  color: var(--purple);
+  text-decoration: none;
+}
+@media (max-width: 400px) {
+  .multi #journey p {
+    font-size: 13px;
+  }
+  .multi .track button {
+    padding: 6px 0;
+  }
+  .multi .title {
+    margin: 4px 0;
+  }
+  .multi .actions {
+    margin-bottom: 10px;
+  }
+  .multi #chordInfo {
+    margin-bottom: 8px;
+  }
+  .multi #piano {
+    height: 32vw;
+  }
+  .multi #piano button {
+    padding-bottom: 11px;
+  }
+}

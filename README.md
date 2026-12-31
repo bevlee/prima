@@ -21,3 +21,11 @@ Run `node check-ode.mjs` with the dev server on port 5178 (or set BASE_URL) for 
 Run `node check-audio.mjs` against the dev server to check sampled MIDI playback and the Web Audio metronome. Timed stages compare input event timestamps with estimated audible note starts. The matching window is at most 0.38 beats on each side, shortened at close notes. Passing scores measure accepted starts. The review shows signed timing and mean absolute error separately, excluding missed notes. No note lengths are graded.
 
 Device and Bluetooth delays may vary. Settings lets you subtract a known residual delay in milliseconds and optionally place screen and computer keys in C4–B4 across clefs. MIDI plays the physical pitch. Both clefs use [Salamander Grand Piano V3](public/piano/credits.txt) by Alexander Holm, CC BY 3.0. A synthesized fallback covers samples still loading.
+
+### Play together
+
+Open `/#chords` or follow Play together from the practice screen. Eight lessons introduce stacked thirds and fifths, triads, chord changes, a two-bar harmonisation of Ode to Joy, timed playing and alternating bass attacks. The last exercise adds C3 and G2 pads (Z and X). MIDI uses the written registers in this exercise and accepts any octave in the earlier lessons.
+
+One at a time lets you toggle pitches in any order and check the selection. Play together groups attacks within 180 ms of the first press and requires all notes to overlap. Untimed correct gestures advance automatically. In the timed lesson the first press is graded against the beat, independently of the spread between presses. The device timing correction applies to the beat measurement. Results use first attempts. Build, simultaneous and mixed-mode best scores are stored separately in the browser.
+
+Run `node check-chords.mjs` with the same server settings as the other browser checks. This exercises touch, computer keys, simulated MIDI, the timed phrase and progress persistence.

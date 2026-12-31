@@ -1,4 +1,6 @@
 import {
+  Voice,
+  StaveConnector,
   Renderer,
   Stave,
   StaveNote,
@@ -118,4 +120,97 @@ function tapLane(svg, elements, events, stride, width) {
       })
       .join("");
   };
+}
+
+// One isolated shape, or a pair of aligned four-beat measures.
+export function chordSheet(container, shapes, hands) {
+  container.replaceChildren();
+  const single = shapes.length === 1,
+    width = single ? 380 : 600,
+    height = hands ? 205 : 118;
+  const renderer = new Renderer(container, Renderer.Backends.SVG);
+  renderer.resize(width, height);
+  const svg = container.querySelector("svg");
+  container.style.cssText = "width:100%;height:auto";
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.style.cssText = `width:100%;height:auto;max-width:${width}px`;
+  svg.setAttribute(
+    "aria-label",
+    hands ? "Piano grand staff" : "Treble clef chord exercise",
+  );
+  const ctx = renderer.getContext(),
+    groups = [];
+  for (let start = 0; start < shapes.length; start += 4) {
+    const bar = shapes.slice(start, start + 4);
+    const staves = (hands ? ["treble", "bass"] : ["treble"]).map(
+      (clef, row) => {
+        const staff = new Stave(
+          start ? 323 : 6,
+          row * 88 - 6,
+          single ? 368 : start ? 270 : 317,
+        );
+        if (!start) {
+          staff.addClef(clef);
+          if (!single) staff.addTimeSignature("4/4");
+        }
+        if (single) staff.setNoteStartX(184);
+        if (start + 4 >= shapes.length && !single)
+          staff.setEndBarType(Barline.type.END);
+        staff.setContext(ctx).draw();
+        return staff;
+      },
+    );
+    const columns = bar.map(() => []);
+    const voices = staves.map((staff, row) => {
+      const clef = row ? "bass" : "treble";
+      const notes = bar.map((shape, i) => {
+        const keys = [...shape]
+          .filter((n) => (row ? n === n.toLowerCase() : n === n.toUpperCase()))
+          .map((n) =>
+            n === "c" ? "c/3" : n === "g" ? "g/2" : n.toLowerCase() + "/4",
+          );
+        const n = new StaveNote({
+          keys: keys.length ? keys : ["d/3"],
+          clef,
+          duration: keys.length ? "q" : "qr",
+          auto_stem: true,
+        });
+        n.setStave(staff);
+        if (keys.length) columns[i].push(n);
+        return n;
+      });
+      return new Voice({ num_beats: bar.length, beat_value: 4 }).addTickables(
+        notes,
+      );
+    });
+    const left = Math.max(...staves.map((s) => s.getNoteStartX()));
+    staves.forEach((s) => s.setNoteStartX(left));
+    const layout = new Formatter();
+    voices.forEach((v) => layout.joinVoices([v]));
+    layout.formatToStave(voices, staves[0]);
+    voices.forEach((v, i) => v.draw(ctx, staves[i]));
+    if (hands)
+      new StaveConnector(...staves)
+        .setType("singleLeft")
+        .setContext(ctx)
+        .draw();
+    groups.push(...columns);
+  }
+  return (index, results) =>
+    groups.forEach((group, i) =>
+      group.forEach((n) => {
+        const el = n.getSVGElement();
+        const color =
+          results[i] === true
+            ? "#108466"
+            : results[i] === false
+              ? "#cc3458"
+              : i === index
+                ? "#7049ef"
+                : "#26253a";
+        el.setAttribute("fill", color);
+        el.setAttribute("stroke", color);
+        el.classList.toggle("playing", i === index);
+      }),
+    );
 }

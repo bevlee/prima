@@ -1,3 +1,4 @@
+import { chordJourney } from "./chordJourney";
 import { position, delta, review } from "./timing";
 import { engrave } from "./sheet";
 import { bars, notes, score, fresh, target } from "./ode";
@@ -77,6 +78,7 @@ function notation(events, index, results, labels) {
  <text x="20" y="92">&#xE050;</text>${single || labels ? "" : '<text x="68" y="56">&#xE084;</text><text x="68" y="92">&#xE084;</text>'}${glyphs}</svg>`;
 }
 export function journey({ data, save, keys, play, resume, unlock }) {
+  const multi = chordJourney({ data, save, keys, play, unlock });
   const state = (data.ode ??= { step: 0, best: {}, tempo: 72 });
   let taps,
     track,
@@ -102,19 +104,23 @@ export function journey({ data, save, keys, play, resume, unlock }) {
       delete k.dataset.hint;
     });
   function route() {
+    multi.leave();
     stop();
     clearKeys();
     $("timingNow")?.remove();
     active = location.hash === "#ode";
-    document.body.classList.toggle("learning", active);
-    $("switch").href = active ? "#practice" : "#ode";
-    $("switch").textContent = active
-      ? "← Free practice"
-      : "♫　Song journey · Ode to Joy　→";
-    for (const id of ["journey", "sheet"]) $(id).hidden = !active;
+    const chords = location.hash === "#chords";
+    const learning = active || chords;
+    document.body.classList.toggle("learning", learning);
+    $("other").href = chords ? "#ode" : "#chords";
+    $("other").textContent = chords ? "♫ Ode to Joy" : "Play together";
+    $("switch").href = learning ? "#practice" : "#ode";
+    $("switch").textContent = learning ? "← Free practice" : "♫ Ode to Joy";
+    for (const id of ["journey", "sheet"]) $(id).hidden = !learning;
     $("tap").hidden = true;
     $("piano").hidden = false;
-    if (active) load(state.step);
+    if (chords) multi.enter();
+    else if (active) load(state.step);
     else resume();
   }
   function selectNote() {
@@ -268,6 +274,11 @@ export function journey({ data, save, keys, play, resume, unlock }) {
       : step === 7
         ? "First attempts only"
         : "";
+    if (step === 7 && pass)
+      $("continue").insertAdjacentHTML(
+        "afterend",
+        '<a class="nextChapter" href="#chords">Chapter 2 · Play together →</a>',
+      );
     $("continue").onclick = () => {
       if (step === 5 && pass) state.round = advance ? state.round + 1 : 0;
       load(advance ? 5 : pass ? (step + 1) % 8 : step);
@@ -436,14 +447,25 @@ export function journey({ data, save, keys, play, resume, unlock }) {
     }
   });
   window.addEventListener("hashchange", route);
-  if (location.hash === "#ode") route();
+  route();
   return {
     get active() {
-      return active;
+      return active || multi.active;
     },
-    answer,
-    stop,
+    get bass() {
+      return multi.bass;
+    },
+    release: multi.release,
+    answer(...args) {
+      if (multi.active) multi.answer(...args);
+      else answer(...args);
+    },
+    stop() {
+      if (multi.active) multi.stop();
+      else stop();
+    },
     progress(show) {
+      if (multi.active) return multi.progress(show);
       show(
         "Ode to Joy",
         stages

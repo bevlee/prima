@@ -53,13 +53,24 @@ for (const p of pitch) {
     whites++;
     key.textContent = p;
   }
+  bindKey(key, p);
+  $("piano").append(key);
+}
+for (const button of $("bassPads").children)
+  bindKey(button, button.dataset.bass);
+function bindKey(key, p) {
   key.onpointerdown = (e) => {
-    if (e.button === 0) answer(p, e.timeStamp);
+    if (e.button !== 0) return;
+    if (e.isTrusted) key.setPointerCapture(e.pointerId);
+    answer(p, e.timeStamp, undefined, e.pointerId);
   };
+  key.onpointerup =
+    key.onpointercancel =
+    key.onlostpointercapture =
+      (e) => lesson?.release(e.pointerId, e.timeStamp);
   key.onclick = (e) => {
     if (!e.detail) answer(p, e.timeStamp);
   };
-  $("piano").append(key);
 }
 function sound() {
   $("sound").innerHTML =
@@ -125,9 +136,9 @@ function reset() {
   update();
   next();
 }
-function answer(p, stamp, midi) {
+function answer(p, stamp, midi, id) {
   if (dialog.open || document.hidden) return;
-  if (lesson?.active) return lesson.answer(p, stamp, midi);
+  if (lesson?.active) return lesson.answer(p, stamp, midi, id);
   if (!note || delay) return;
   const elapsed = performance.now() - start;
   const ok = note.name === p;
@@ -255,7 +266,10 @@ function connect() {
   for (const i of inputs)
     i.onmidimessage = (e) => {
       const p = midiAnswer(e.data);
-      if (p) answer(p, e.timeStamp, e.data[1]);
+      const id = [i.id, e.data[0] & 15, e.data[1]].join(":");
+      if (p) answer(p, e.timeStamp, e.data[1], id);
+      else if ([128, 144].includes(e.data[0] & 240))
+        lesson?.release(id, e.timeStamp);
     };
   midiStatus(inputs.length > 0);
   return inputs.length;
@@ -290,7 +304,25 @@ $("midi").onclick = async () => {
     );
   }
 };
+document.onkeyup = (e) => lesson?.release(e.code, e.timeStamp);
+window.addEventListener("blur", () => {
+  if (location.hash === "#chords") lesson?.stop();
+});
 document.onkeydown = (e) => {
+  if (
+    lesson?.bass &&
+    !e.repeat &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey &&
+    /^[zx]$/i.test(e.key)
+  )
+    return answer(
+      e.key.toLowerCase() === "z" ? "c" : "g",
+      e.timeStamp,
+      undefined,
+      e.code,
+    );
   if (
     !e.repeat &&
     !e.ctrlKey &&
@@ -298,7 +330,7 @@ document.onkeydown = (e) => {
     !e.metaKey &&
     /^[a-g]$/i.test(e.key)
   )
-    answer(e.key.toUpperCase(), e.timeStamp);
+    answer(e.key.toUpperCase(), e.timeStamp, undefined, e.code);
 };
 let lesson;
 render();

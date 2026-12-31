@@ -30,7 +30,10 @@
       </nav>
     </header>
     <main>
-      <a id="switch" href="#ode">♫　Song journey · Ode to Joy　→</a>
+      <div id="paths">
+        <a id="switch" href="#ode">♫ Ode to Joy</a
+        ><a id="other" href="#chords">Play together</a>
+      </div>
       <div id="journey" hidden></div>
       <div class="toolbar">
         <div id="modes" role="group" aria-label="Clef">
@@ -62,7 +65,13 @@
         </svg>
         <div id="sheet" hidden></div>
         <div id="prompt" role="status"></div>
+        <div id="chordInfo" hidden></div>
+        <div id="bassPads" hidden>
+          <button data-bass="c">C3 · Z</button
+          ><button data-bass="g">G2 · X</button>
+        </div>
         <div id="piano" aria-label="One octave piano"></div>
+        <div id="chordActions" hidden></div>
         <button id="tap" hidden>Tap the rhythm · Space</button>
       </section>
       <footer>
