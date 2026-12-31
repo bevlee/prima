@@ -530,3 +530,12 @@ th {
 #piano button {
   touch-action: none;
 }
+.laneKey {
+  font-size: 13px;
+  text-align: center;
+  margin: 0 auto 10px;
+  color: #605d79;
+}
+.laneKey span {
+  color: var(--purple);
+}

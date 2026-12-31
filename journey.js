@@ -78,7 +78,8 @@ function notation(events, index, results, labels) {
 }
 export function journey({ data, save, keys, play, resume, unlock }) {
   const state = (data.ode ??= { step: 0, best: {}, tempo: 72 });
-  let track,
+  let taps,
+    track,
     hits,
     extras,
     highlight,
@@ -172,6 +173,11 @@ export function journey({ data, save, keys, play, resume, unlock }) {
     if (timed())
       $("begin").onclick = () =>
         run === "play" ? stop() : (stop(), start("play"));
+    if (s === 5)
+      $("journey").insertAdjacentHTML(
+        "beforeend",
+        '<div class="laneKey">← Early　│ Target　<span>● Tap</span>　Late →</div>',
+      );
     $("tap").hidden = s !== 5;
     $("piano").hidden = s === 5;
     reset();
@@ -180,6 +186,7 @@ export function journey({ data, save, keys, play, resume, unlock }) {
     index = errors = 0;
     attempted = false;
     results = [];
+    taps = [];
     hits = [];
     extras = [];
     $("timingNow")?.remove();
@@ -196,8 +203,8 @@ export function journey({ data, save, keys, play, resume, unlock }) {
     const e = events[index];
     if (step === 0 || run === "listen") keys[e.name].dataset.hint = "";
     if (step >= 2) {
-      highlight ??= engrave($("sheet"), events);
-      highlight(index, results);
+      highlight ??= engrave($("sheet"), events, step === 5);
+      highlight(index, results, taps);
     } else
       $("sheet").innerHTML = notation(
         step === 1 ? [e] : events,
@@ -225,6 +232,15 @@ export function journey({ data, save, keys, play, resume, unlock }) {
     const correct = Math.max(0, results.filter(Boolean).length - errors);
     const percent = Math.round((100 * correct) / events.length);
     const pass = percent >= 80;
+    let marked;
+    if (step === 5) {
+      highlight(
+        -1,
+        events.map((_, i) => !!results[i]),
+        taps,
+      );
+      marked = $("sheet").querySelector("svg");
+    }
     highlight = null;
     const advance = pass && step === 5 && state.round < rounds.length - 1;
     if (pass && !advance)
@@ -239,6 +255,7 @@ export function journey({ data, save, keys, play, resume, unlock }) {
       `<div class="summary"><b>${advance ? "Round complete!" : pass ? (step === 7 && Object.keys(state.best).length === 8 ? "Journey complete!" : "Step complete!") : "Try once more"}</b>
    <p>${correct} / ${events.length} correct · ${percent}% ${pass ? "" : "· Aim for 80%"}</p>
    <button class="primary" id="continue">${advance ? "Next rhythm round" : !pass ? "Try again" : step === 7 ? "Review journey" : "Next · " + stages[step + 1][0]}</button></div>`;
+    if (marked) $("sheet").prepend(marked);
     if (timed()) {
       $("timingNow")?.remove();
       $("sheet").insertAdjacentHTML(
@@ -269,6 +286,10 @@ export function journey({ data, save, keys, play, resume, unlock }) {
         const nearest = events.reduce((a, b) =>
           Math.abs(a.beat - beat) <= Math.abs(b.beat - beat) ? a : b,
         );
+        if (step === 5) {
+          taps.push({ i: events.indexOf(nearest), beat, extra: true });
+          highlight(index, results, taps);
+        }
         const distance = delta(
           Math.round(elapsed - (nearest.beat * 60000) / state.tempo),
         );
@@ -277,6 +298,7 @@ export function journey({ data, save, keys, play, resume, unlock }) {
           "Extra · " + distance + " vs note " + (events.indexOf(nearest) + 1);
         return;
       }
+      if (step === 5) taps.push({ i, beat });
       results[i] = step === 5 || events[i].name === p;
       const ms = Math.round(elapsed - (events[i].beat * 60000) / state.tempo);
       hits[i] = { ms, wrong: results[i] ? null : p };

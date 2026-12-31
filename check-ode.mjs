@@ -68,6 +68,22 @@ try {
     }
     await page.clock.runFor(40);
     assert.match(await page.innerText(".summary"), /100%/);
+    if (i === 5) {
+      const offsets = await page.evaluate(() => {
+        const ticks = document.querySelectorAll(".targetTick");
+        return [...document.querySelectorAll(".tapDot")].map((dot, j) => {
+          const target = ticks[j].getBBox();
+          return [
+            Math.sign(Math.round((+dot.getAttribute("cx") - target.x)*100)) || 0,
+            +dot.getAttribute("cy") - target.y - target.height / 2,
+          ];
+        });
+      });
+      assert.deepEqual(
+        offsets,
+        score(lines).map((e) => [e.beat === 0 ? -1 : e.beat === 1 ? 1 : 0, 0]),
+      );
+    }
     const text = await page.textContent(".timing");
     assert.match(text, /52 ms early/);
     if (lines[0].length === 4) assert.match(text, /84 ms late/);
