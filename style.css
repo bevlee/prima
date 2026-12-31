@@ -332,3 +332,167 @@ th {
     margin-top: 18px;
   }
 }
+[hidden],
+.learning #staff,
+.learning #modes,
+.learning footer {
+  display: none !important;
+}
+#switch {
+  display: inline-block;
+  color: #623bd5;
+  text-decoration: none;
+  font-weight: 800;
+  margin-bottom: 16px;
+}
+.learning main {
+  margin: 18px auto;
+  position: relative;
+}
+.learning .toolbar {
+  position: absolute;
+  right: 0;
+  top: -6px;
+}
+.learning #midi {
+  height: 34px;
+}
+.title,
+.actions,
+.track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.title {
+  justify-content: space-between;
+  margin: 12px 0;
+}
+.title small {
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  color: #7049ef;
+}
+.title h2 {
+  margin: 2px 0;
+  font-size: clamp(24px, 4vw, 34px);
+  letter-spacing: -1px;
+}
+.track button {
+  flex: 1;
+  padding: 9px 0;
+  background: transparent;
+}
+.track button:before {
+  content: "";
+  background: #dcdcec;
+  width: 100%;
+  height: 7px;
+  border-radius: 9px;
+}
+.track .current:before {
+  background: #7049ef;
+}
+.track .done:before {
+  background: #23b292;
+}
+#journey p {
+  margin: 6px 0 12px;
+  font-size: 14px;
+}
+.actions {
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.learning select,
+.actions button,
+.primary {
+  font: inherit;
+  font-size: 14px;
+  background: white;
+  border: 1px solid #dad9eb;
+  padding: 9px 12px;
+  border-radius: 11px;
+  color: #504d69;
+  cursor: pointer;
+}
+#steps {
+  max-width: 49%;
+}
+#again {
+  margin-left: auto;
+  background: transparent;
+}
+.learning .primary,
+#tap {
+  background: #7049ef;
+  color: white;
+  border: 0;
+}
+#sheet svg {
+  display: block;
+  width: 100%;
+  font: 72px Bravura;
+  fill: currentColor;
+}
+.learning #prompt {
+  margin: 0;
+  font-size: 14px;
+}
+.learning #piano {
+  height: clamp(128px, 20vh, 185px);
+  margin-top: 14px;
+}
+#piano [data-hint] {
+  background: #dbd1ff;
+  color: #5730d4;
+  box-shadow: inset 0 -7px #9978ff;
+}
+#tap {
+  width: 100%;
+  margin-top: 18px;
+  min-height: 104px;
+}
+#tap:active {
+  background: #5631bd;
+}
+.summary {
+  text-align: center;
+  padding: 18px 0;
+}
+.summary button {
+  margin: auto;
+}
+@media (max-width: 520px) {
+  .actions {
+    gap: 4px;
+  }
+  .learning select,
+  .actions button {
+    font-size: 12px;
+    padding: 10px 7px;
+  }
+  .title small {
+    font-size: 9px;
+    letter-spacing: 0.7px;
+  }
+  .learning section {
+    padding: 14px 4% 24px;
+  }
+  .learning #piano {
+    height: 36vw;
+  }
+}
+#sheet svg {
+  margin: auto;
+}
+#sheet .playing {
+  filter: drop-shadow(0 0 4px #9063ff99);
+}
+#sheet .playing .vf-notehead {
+  stroke-width: 2;
+}
+.learning:has(.vf-stave) section {
+  padding-top: 4px;
+  padding-bottom: 22px;
+}

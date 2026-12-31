@@ -1,5 +1,5 @@
 # --- build stage ---
-FROM docker.io/node:26-bookworm-slim AS builder
+FROM --platform=$BUILDPLATFORM docker.io/node:26-bookworm-slim AS builder
 WORKDIR /app
 
 # Manifests before source: npm ci re-runs only when dependencies change.

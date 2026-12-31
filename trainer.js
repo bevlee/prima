@@ -35,8 +35,8 @@ export function pool(mode) {
         }),
   );
 }
-export function choose(mode, stats, previous) {
-  const options = pool(mode).filter((n) => n.name !== previous);
+export function choose(mode, stats, previous, candidates = pool(mode)) {
+  const options = candidates.filter((n) => n.name !== previous);
   const weights = options.map(({ id }) => {
     const s = stats[id];
     return s

@@ -1,0 +1,368 @@
+import { engrave } from "./sheet";
+import { bars, notes, score, fresh, target } from "./ode";
+import { choose, pitch } from "./trainer";
+const $ = (id) => document.getElementById(id);
+const stages = [
+  ["Meet the notes", "Find C through G. Follow the highlighted white keys."],
+  [
+    "Read five notes",
+    "Play 10 notes in any octave. Missed notes return more often.",
+  ],
+  ["First phrase", "Play bars 1–4 at your own pace. The phrase ends on D."],
+  ["Second phrase", "Listen for the change in bar 8. This time, land on C."],
+  ["Join the phrases", "Play both phrases. Take as long as you need."],
+  [
+    "Feel the rhythm",
+    "Tap once per note. The dot adds half a beat. Listen first.",
+  ],
+  ["Perform", "Play along after four clicks. Keep going if you miss a note."],
+  [
+    "Fresh read",
+    "Read two new bars at your own pace. Only your first answer counts.",
+  ],
+];
+const rounds = [
+  [0, 1],
+  [3, 4],
+  [2, 4],
+  [0, 4],
+];
+const candidates = [...notes].map((name) => ({ name, id: name + "4" }));
+const chords = [
+  [48, 55, 64],
+  [43, 55, 59],
+  [48, 55, 64],
+  [43, 55, 59],
+  [48, 55, 64],
+  [43, 55, 59],
+  [48, 55, 64],
+  [43, 55, 59],
+];
+function notation(events, index, results, labels) {
+  const bar = events[index].bar;
+  const first = bar - (bar % 2);
+  const single = events.length === 1;
+  const x = (e) =>
+    single
+      ? 291
+      : labels
+        ? 110 + e.beat * 105
+        : 100 + (e.beat - first * 4) * 59;
+  const glyphs = events
+    .map((e, i) => {
+      if (e.bar < first || e.bar >= first + 2) return "";
+      const y = 128 - notes.indexOf(e.name) * 9;
+      const color =
+        results[i] === true
+          ? "#108466"
+          : results[i] === false
+            ? "#db425d"
+            : i === index
+              ? "#7049ef"
+              : "#28273e";
+      return `<g transform="translate(${x(e)} ${y})" fill="${color}">
+   ${i === index ? '<rect x="-10" y="-73" width="41" height="92" rx="14" fill="#7049ef19"/>' : ""}
+   ${e.name === "C" ? '<path stroke="#28273e" stroke-width="2" d="M-6 0H27"/>' : ""}
+   <text>${e.length === 2 ? "&#xE0A3;" : "&#xE0A4;"}</text>
+   <rect x="19.4" y="-62" width="2.3" height="62"/>
+   ${e.length === 1.5 ? '<circle cx="30" cy="-9" r="3.6"/>' : ""}
+   ${e.length === 0.5 ? '<text x="19.5" y="-62">&#xE240;</text>' : ""}
+   ${labels ? `<text x="10" y="${161 - y}" text-anchor="middle" style="font:800 20px sans-serif">${e.name}</text>` : ""}
+   </g>`;
+    })
+    .join("");
+  return `<svg viewBox="0 0 600 178" role="img" aria-label="Treble clef exercise">
+ <path d="M10 38H590 M10 56H590 M10 74H590 M10 92H590 M10 110H590 M10 38V110 M590 38V110 ${single || labels ? "" : "M324 38V110"}" stroke="#45455b" stroke-width="1.6"/>
+ <text x="20" y="92">&#xE050;</text>${single || labels ? "" : '<text x="68" y="56">&#xE084;</text><text x="68" y="92">&#xE084;</text>'}${glyphs}</svg>`;
+}
+export function journey({ data, save, keys, play, resume, unlock, click }) {
+  const state = (data.ode ??= { step: 0, best: {}, tempo: 72 });
+  let highlight,
+    active = false,
+    step,
+    events,
+    index,
+    results,
+    errors,
+    attempted,
+    since,
+    run,
+    frame,
+    origin;
+  const timed = () => step === 5 || step === 6;
+  const clearKeys = () =>
+    Object.values(keys).forEach((k) => {
+      delete k.dataset.result;
+      delete k.dataset.hint;
+    });
+  function route() {
+    stop();
+    clearKeys();
+    active = location.hash === "#ode";
+    document.body.classList.toggle("learning", active);
+    $("switch").href = active ? "#practice" : "#ode";
+    $("switch").textContent = active
+      ? "← Free practice"
+      : "♫　Song journey · Ode to Joy　→";
+    for (const id of ["journey", "sheet"]) $(id).hidden = !active;
+    $("tap").hidden = true;
+    $("piano").hidden = false;
+    if (active) load(state.step);
+    else resume();
+  }
+  function selectNote() {
+    const unseen = candidates.filter(
+      (c) => !events.some((e) => e.name === c.name),
+    );
+    const { name } = choose(
+      "Treble",
+      data.stats,
+      events.at(-1)?.name,
+      unseen.length ? unseen : candidates,
+    );
+    events.push({ name, bar: 0, beat: 0, length: 1 });
+  }
+  function load(s) {
+    stop();
+    step = state.step = s;
+    let lines = bars;
+    highlight = null;
+    state.round ??= 0;
+    const [from, to] = rounds[state.round];
+    if (s === 5) lines = bars.slice(from, to);
+    if (s === 0) lines = [notes];
+    if (s === 2) lines = bars.slice(0, 4);
+    if (s === 3) lines = bars.slice(4);
+    if (s === 7) {
+      lines = fresh(state.last);
+      state.last = lines.join("");
+    }
+    events = s === 1 ? [] : score(lines);
+    if (s === 1) selectNote();
+    save();
+    $("journey").innerHTML = `
+   <div class="title"><div><small>BEETHOVEN　 /　 CHAPTER 01</small><h2>Ode to Joy</h2></div>
+   <select id="steps" aria-label="Journey step">${stages.map(([name], i) => `<option value="${i}" ${i === s ? "selected" : ""}>${i + 1}. ${name} ${i in state.best ? "✓" : ""}</option>`).join("")}</select></div>
+   <div class="track">${stages.map(([name], i) => `<button title="${name}" aria-label="${name}" class="${i === s ? "current" : i in state.best ? "done" : ""}"></button>`).join("")}</div>
+   <p>${s === 5 ? `Round ${state.round + 1}/4 · ${to - from === 1 ? "Bar " + to : "Bars " + (from + 1) + "–" + to} · Tap once per note after four clicks.` : stages[s][1]}</p>
+   <div class="actions">
+   ${s !== 7 && s !== 1 ? '<button id="listen">▶ Listen</button><select id="tempo" aria-label="Tempo">' + [48, 60, 72, 84, 96, 108].map((v) => `<option value="${v}" ${v === state.tempo ? "selected" : ""}>${v} BPM</option>`).join("") + "</select>" : ""}
+   ${timed() ? '<button class="primary" id="begin">Start</button>' : ""}
+   <button id="again">${s === 7 ? "New music" : "Restart"}</button></div>`;
+    $("steps").onchange = (e) => load(+e.target.value);
+    document
+      .querySelectorAll(".track button")
+      .forEach((b, i) => (b.onclick = () => load(i)));
+    $("again").onclick = () => load(s);
+    if ($("tempo")) {
+      $("tempo").onchange = (e) => {
+        stop();
+        state.tempo = +e.target.value;
+        save();
+      };
+      $("listen").onclick = () =>
+        run === "listen" ? stop() : (stop(), start("listen"));
+    }
+    if (timed())
+      $("begin").onclick = () =>
+        run === "play" ? stop() : (stop(), start("play"));
+    $("tap").hidden = s !== 5;
+    $("piano").hidden = s === 5;
+    reset();
+  }
+  function reset() {
+    index = errors = 0;
+    attempted = false;
+    results = [];
+    since = performance.now();
+    draw(timed() ? "Ready for a four-beat count-in" : "");
+  }
+  function draw(message) {
+    clearKeys();
+    const e = events[index];
+    if (step === 0 || run === "listen") keys[e.name].dataset.hint = "";
+    if (step >= 2) {
+      highlight ??= engrave($("sheet"), events);
+      highlight(index, results);
+    } else
+      $("sheet").innerHTML = notation(
+        step === 1 ? [e] : events,
+        step === 1 ? 0 : index,
+        results.slice(step === 1 ? index : 0),
+        step === 0,
+      );
+    $("prompt").textContent =
+      message ||
+      (step === 0
+        ? "Play " + e.name
+        : step === 1
+          ? `Note ${index + 1} of 10`
+          : `Bar ${e.bar + 1 + (step === 3 ? 4 : step === 5 ? rounds[state.round][0] : 0)} · Note ${index + 1} of ${events.length}`);
+  }
+  function finish() {
+    stop(false);
+    clearKeys();
+    const correct = Math.max(0, results.filter(Boolean).length - errors);
+    const percent = Math.round((100 * correct) / events.length);
+    const pass = percent >= 80;
+    highlight = null;
+    const advance = pass && step === 5 && state.round < rounds.length - 1;
+    if (pass && !advance)
+      state.best[step] = Math.max(state.best[step] || 0, percent);
+    save();
+    if (pass && !advance) {
+      $("steps").options[step].textContent =
+        step + 1 + ". " + stages[step][0] + " ✓";
+    }
+    index = events.length;
+    $("sheet").innerHTML =
+      `<div class="summary"><b>${advance ? "Round complete!" : pass ? (step === 7 && Object.keys(state.best).length === 8 ? "Journey complete!" : "Step complete!") : "Try once more"}</b>
+   <p>${correct} / ${events.length} correct · ${percent}% ${pass ? "" : "· Aim for 80%"}</p>
+   <button class="primary" id="continue">${advance ? "Next rhythm round" : !pass ? "Try again" : step === 7 ? "Review journey" : "Next · " + stages[step + 1][0]}</button></div>`;
+    $("prompt").textContent = timed()
+      ? errors + " extra taps"
+      : step === 7
+        ? "First attempts only"
+        : "";
+    $("continue").onclick = () => {
+      if (step === 5 && pass) state.round = advance ? state.round + 1 : 0;
+      load(advance ? 5 : pass ? (step + 1) % 8 : step);
+    };
+  }
+  function answer(p) {
+    if (index >= events.length || run === "listen") return;
+    if (timed()) {
+      if (run !== "play") return;
+      const beat = ((performance.now() - origin) * state.tempo) / 60000;
+      if (beat < -0.38) return;
+      const i = target(events, beat);
+      if (i < 0 || results[i] !== undefined) {
+        errors++;
+        $("prompt").textContent = "Between notes";
+        return;
+      }
+      results[i] = step === 5 || events[i].name === p;
+      draw(results[i] ? "On time!" : "Play " + events[i].name);
+      if (step === 5) click(false, true);
+      if (step === 6) {
+        keys[p].dataset.result = results[i] ? "good" : "bad";
+        play(60 + pitch.indexOf(p));
+      }
+      return;
+    }
+    const e = events[index],
+      ok = p === e.name;
+    play(60 + pitch.indexOf(p));
+    if (!attempted) {
+      results[index] = ok;
+      if (step === 1) {
+        const stat = (data.stats[e.name + "4"] ??= {
+          right: 0,
+          count: 0,
+          ms: 0,
+        });
+        stat.count++;
+        stat.right += Number(ok);
+        stat.ms += performance.now() - since;
+        save();
+      }
+    }
+    if (!ok && step !== 7) {
+      attempted = true;
+      draw("Try " + e.name + " again");
+      keys[p].dataset.result = "bad";
+      keys[e.name].dataset.hint = "";
+      return;
+    }
+    if (step === 1 && events.length < 10) selectNote();
+    index++;
+    attempted = false;
+    since = performance.now();
+    if (index === events.length) return finish();
+    draw();
+    keys[p].dataset.result = ok ? "good" : "bad";
+  }
+  function stop(redraw = true) {
+    if (!run) return;
+    cancelAnimationFrame(frame);
+    run = null;
+    $("listen").textContent = "▶ Listen";
+    if (timed()) $("begin").textContent = "Start";
+    if (redraw) reset();
+  }
+  function start(mode) {
+    unlock();
+    reset();
+    run = mode;
+    $("listen").textContent = "Stop";
+    if (timed()) $("begin").textContent = mode === "play" ? "Stop" : "Start";
+    if (mode === "play") $("listen").textContent = "▶ Listen";
+    const period = 60000 / state.tempo;
+    origin = performance.now() + (mode === "play" ? 4 * period : 0);
+    let pulse = mode === "play" ? -5 : -1,
+      cursor = -1;
+    function tick() {
+      const beat = (performance.now() - origin) / period;
+      const last = events.at(-1);
+      if (beat >= last.beat + last.length) {
+        if (mode === "listen") stop();
+        else finish();
+        return;
+      }
+      if (Math.floor(beat) > pulse) {
+        pulse = Math.floor(beat);
+        if (pulse < 0 || step === 5) click(pulse % 4 === 0);
+        if (pulse < 0)
+          $("prompt").textContent = "Count in · " + (pulse + 5) + " / 4";
+        if (pulse >= 0 && step >= 2 && step !== 5 && pulse % 2 === 0) {
+          const chord =
+            pulse + (step === 3 ? 16 : 0) === 30
+              ? [48, 55, 64]
+              : chords[Math.floor(pulse / 4) + (step === 3 ? 4 : 0)];
+          chord.forEach((n) => play(n, 0.22));
+        }
+      }
+      if (events[cursor + 1]?.beat <= beat) {
+        if (mode === "play" && cursor >= 0) results[cursor] ??= false;
+        index = ++cursor;
+        if (mode === "listen") play(60 + pitch.indexOf(events[index].name));
+        draw(mode === "listen" ? "Listening · " + events[index].name : "");
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    tick();
+  }
+  $("tap").onclick = () => answer("C");
+  window.addEventListener("keydown", (e) => {
+    if (
+      active &&
+      step === 5 &&
+      e.code === "Space" &&
+      run === "play" &&
+      !document.querySelector("dialog").open
+    ) {
+      e.preventDefault();
+      if (!e.repeat) answer("C");
+    }
+  });
+  window.addEventListener("hashchange", route);
+  if (location.hash === "#ode") route();
+  return {
+    get active() {
+      return active;
+    },
+    answer,
+    stop,
+    progress(show) {
+      show(
+        "Ode to Joy",
+        stages
+          .map(
+            ([name], i) =>
+              `<p>${i + 1}. ${name} · ${state.best[i] !== undefined ? state.best[i] + "%" : "—"}</p>`,
+          )
+          .join(""),
+      );
+    },
+  };
+}

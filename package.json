@@ -1,6 +1,6 @@
 {
   "name": "prima",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "",
   "scripts": {
     "test": "node --test",
@@ -15,7 +15,8 @@
   "dependencies": {
     "@fontsource-variable/manrope": "^6.0.0",
     "@vexflow-fonts/bravura": "^1.0.2",
-    "lucide": "^1.98.0"
+    "lucide": "^1.98.0",
+    "vexflow": "^4.2.5"
   },
   "devDependencies": {
     "playwright": "^1.66.1",

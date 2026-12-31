@@ -15,6 +15,7 @@ import {
   VolumeX,
 } from "lucide";
 import { pitch, pool, choose, midiAnswer } from "./trainer";
+import { journey } from "./journey";
 const $ = (id) => document.getElementById(id);
 const icons = () =>
   createIcons({
@@ -60,7 +61,7 @@ function sound() {
   $("sound").ariaLabel = data.muted ? "Enable piano sound" : "Mute piano";
   icons();
 }
-function play(number) {
+function play(number, volume = 1) {
   if (data.muted || !window.AudioContext) return;
   audio ??= new AudioContext();
   audio.resume();
@@ -71,7 +72,7 @@ function play(number) {
     osc.frequency.value =
       440 * 2 ** ((number - 69) / 12) * (i + 1) * (1 + i * i * 0.00012);
     gain.gain.setValueAtTime(0, t);
-    gain.gain.linearRampToValueAtTime(amp, t + 0.006);
+    gain.gain.linearRampToValueAtTime(amp * volume, t + 0.006);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.5 / (1 + i * 0.45));
     osc.connect(gain).connect(audio.destination);
     osc.start();
@@ -84,6 +85,7 @@ $("sound").onclick = () => {
   sound();
 };
 function next() {
+  if (lesson?.active) return;
   clearTimeout(delay);
   delay = null;
   note = choose(data.mode, data.stats, note?.name);
@@ -115,7 +117,9 @@ function reset() {
   next();
 }
 function answer(p) {
-  if (!note || delay || dialog.open || document.hidden) return;
+  if (dialog.open || document.hidden) return;
+  if (lesson?.active) return lesson.answer(p);
+  if (!note || delay) return;
   const elapsed = performance.now() - start;
   const ok = note.name === p;
   const stat = (data.stats[note.id] ??= { right: 0, count: 0, ms: 0 });
@@ -152,6 +156,7 @@ function render() {
   sound();
 }
 function show(title, html) {
+  lesson?.stop();
   $("content").innerHTML = "<h2>" + title + "</h2>" + html;
   dialog.showModal();
 }
@@ -159,12 +164,13 @@ dialog.onclose = () => {
   start = performance.now();
 };
 document.onvisibilitychange = () => {
+  if (document.hidden) lesson?.stop();
   start = performance.now();
 };
 $("settings").onclick = () => {
   show(
     "Practice settings",
-    '<label><input type="checkbox" id="labels"> Show piano labels</label><p>Treble F4–F5 · Bass G2–A3</p><p>Play any octave using the piano, MIDI or letters A–G. Slow or missed notes appear more often.</p>',
+    '<label><input type="checkbox" id="labels"> Show piano labels</label><p>Free practice: Treble F4–F5 · Bass G2–A3. Ode to Joy: C4–G4</p><p>Play any octave using the piano, MIDI or letters A–G. Slow or missed notes appear more often.</p>',
   );
   $("labels").checked = !data.hide;
   $("labels").onchange = (e) => {
@@ -184,6 +190,7 @@ $("reset").onclick = () => {
   };
 };
 $("history").onclick = () => {
+  if (lesson?.active) return lesson.progress(show);
   show(
     "Progress",
     "<p>All sessions · " +
@@ -268,6 +275,33 @@ document.onkeydown = (e) => {
   )
     answer(e.key.toUpperCase());
 };
+let lesson;
 render();
 await document.fonts.load("88px Bravura");
 reset();
+
+lesson = journey({
+  data,
+  save,
+  keys,
+  play,
+  resume: next,
+  click(accent, tap = false) {
+    if (data.muted || !audio) return;
+    const t = audio.currentTime;
+    const osc = audio.createOscillator(),
+      gain = audio.createGain();
+    osc.frequency.value = tap ? 660 : accent ? 1650 : 1100;
+    gain.gain.setValueAtTime(0.2, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + 0.05);
+  },
+  unlock() {
+    if (!data.muted && window.AudioContext) {
+      audio ??= new AudioContext();
+      audio.resume();
+    }
+  },
+});
