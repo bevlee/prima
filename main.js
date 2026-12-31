@@ -6,7 +6,6 @@ import {
   ChartNoAxesColumn,
   Settings2,
   Shuffle,
-  Piano,
   Target,
   Timer,
   Flame,
@@ -15,7 +14,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide";
-import { pitch, pool, choose, midiAnswer } from "./trainer";
+import { pitch, pool, choose } from "./trainer";
 import { journey } from "./journey";
 const $ = (id) => document.getElementById(id);
 const icons = () =>
@@ -24,7 +23,6 @@ const icons = () =>
       ChartNoAxesColumn,
       Settings2,
       Shuffle,
-      Piano,
       Target,
       Timer,
       Flame,
@@ -39,7 +37,7 @@ const data = JSON.parse(
   localStorage.getItem("prima1") || '{"mode":"Treble","stats":{}}',
 );
 const save = () => localStorage.setItem("prima1", JSON.stringify(data));
-let note, start, delay, session, audio, access;
+let note, start, delay, session, audio;
 const keys = {};
 let whites = 0;
 for (const p of pitch) {
@@ -62,7 +60,7 @@ function bindKey(key, p) {
   key.onpointerdown = (e) => {
     if (e.button !== 0) return;
     if (e.isTrusted) key.setPointerCapture(e.pointerId);
-    answer(p, e.timeStamp, undefined, e.pointerId);
+    answer(p, e.timeStamp, e.pointerId);
   };
   key.onpointerup =
     key.onpointercancel =
@@ -136,9 +134,9 @@ function reset() {
   update();
   next();
 }
-function answer(p, stamp, midi, id) {
+function answer(p, stamp, id) {
   if (dialog.open || document.hidden) return;
-  if (lesson?.active) return lesson.answer(p, stamp, midi, id);
+  if (lesson?.active) return lesson.answer(p, stamp, id);
   if (!note || delay) return;
   const elapsed = performance.now() - start;
   const ok = note.name === p;
@@ -159,10 +157,9 @@ function answer(p, stamp, midi, id) {
   update();
   save();
   play(
-    midi ??
-      (data.middle
-        ? 60 + pitch.indexOf(p)
-        : note.midi + pitch.indexOf(p) - pitch.indexOf(note.name)),
+    data.middle
+      ? 60 + pitch.indexOf(p)
+      : note.number + pitch.indexOf(p) - pitch.indexOf(note.name),
   );
 }
 function render() {
@@ -195,7 +192,7 @@ document.onvisibilitychange = () => {
 $("settings").onclick = () => {
   show(
     "Practice settings",
-    '<label><input type="checkbox" id="labels"> Show piano labels</label><label><input type="checkbox" id="middle"> Same octave for both clefs (C4–B4)</label><p>Applies to screen and letter keys. MIDI always sounds the key you play.</p><label>Timing correction (ms) <input type="number" id="offset" min="-300" max="300" step="5"></label><p>Positive values subtract delay from taps. Leave at zero unless you know your setup adds a consistent delay. Reset when switching devices.</p><a href="/piano/credits.txt" target="_blank">Salamander Grand Piano · Alexander Holm</a><p>Free practice: Treble F4–F5 · Bass G2–A3. Ode to Joy: C4–G4</p><p>Play any octave using the piano, MIDI or letters A–G. Slow or missed notes appear more often.</p>',
+    '<label><input type="checkbox" id="labels"> Show piano labels</label><label><input type="checkbox" id="middle"> Same octave for both clefs (C4–B4)</label><p>Applies to screen and letter keys.</p><label>Timing correction (ms) <input type="number" id="offset" min="-300" max="300" step="5"></label><p>Positive values subtract delay from taps. Leave at zero unless you know your setup adds a consistent delay. Reset when switching devices.</p><a href="/piano/credits.txt" target="_blank">Salamander Grand Piano · Alexander Holm</a><p>Free practice: Treble F4–F5 · Bass G2–A3. Ode to Joy: C4–G4</p><p>Use the on-screen piano or letters A–G. Slow or missed notes appear more often.</p>',
   );
   $("middle").checked = !!data.middle;
   $("middle").onchange = (e) => {
@@ -251,59 +248,6 @@ $("history").onclick = () => {
       "</table>",
   );
 };
-function midiStatus(active) {
-  const button = $("midi");
-  button.lastElementChild.toggleAttribute("data-active", active);
-  button.lastElementChild.textContent = active
-    ? "MIDI connected"
-    : "Connect MIDI";
-  button.ariaLabel = active ? "Disconnect MIDI" : "Connect MIDI";
-}
-function connect() {
-  const inputs = [...access.inputs.values()].filter(
-    (i) => i.state === "connected",
-  );
-  for (const i of inputs)
-    i.onmidimessage = (e) => {
-      const p = midiAnswer(e.data);
-      const id = [i.id, e.data[0] & 15, e.data[1]].join(":");
-      if (p) answer(p, e.timeStamp, e.data[1], id);
-      else if ([128, 144].includes(e.data[0] & 240))
-        lesson?.release(id, e.timeStamp);
-    };
-  midiStatus(inputs.length > 0);
-  return inputs.length;
-}
-$("midi").onclick = async () => {
-  if (!navigator.requestMIDIAccess)
-    return show(
-      "MIDI unavailable",
-      "<p>Try Chrome or Edge on localhost or HTTPS.</p>",
-    );
-  if (access && connect()) {
-    for (const i of access.inputs.values()) i.onmidimessage = null;
-    access.onstatechange = null;
-    access = null;
-    midiStatus(false);
-    return;
-  }
-  try {
-    audio ??= new AudioContext();
-    await audio.resume();
-    access = await navigator.requestMIDIAccess();
-    access.onstatechange = connect;
-    if (!connect())
-      show(
-        "Waiting for MIDI",
-        "<p>Plug in your piano. It will connect automatically.</p>",
-      );
-  } catch {
-    show(
-      "MIDI unavailable",
-      "<p>Check MIDI permissions in your browser and try again.</p>",
-    );
-  }
-};
 document.onkeyup = (e) => lesson?.release(e.code, e.timeStamp);
 window.addEventListener("blur", () => {
   if (location.hash === "#chords") lesson?.stop();
@@ -317,12 +261,7 @@ document.onkeydown = (e) => {
     !e.altKey &&
     /^[zx]$/i.test(e.key)
   )
-    return answer(
-      e.key.toLowerCase() === "z" ? "c" : "g",
-      e.timeStamp,
-      undefined,
-      e.code,
-    );
+    return answer(e.key.toLowerCase() === "z" ? "c" : "g", e.timeStamp, e.code);
   if (
     !e.repeat &&
     !e.ctrlKey &&
@@ -330,7 +269,7 @@ document.onkeydown = (e) => {
     !e.metaKey &&
     /^[a-g]$/i.test(e.key)
   )
-    answer(e.key.toUpperCase(), e.timeStamp, undefined, e.code);
+    answer(e.key.toUpperCase(), e.timeStamp, e.code);
 };
 let lesson;
 render();

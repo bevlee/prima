@@ -41,7 +41,7 @@ export const lessons = [
     "Play bass C3 or G2 on beats 1 and 3. Use Z and X for bass, A–G for melody.",
   ],
 ];
-export function midiFor(n) {
+export function noteNumber(n) {
   return n === "c" ? 48 : n === "g" ? 43 : 60 + pitch.indexOf(n);
 }
 export function label(n) {

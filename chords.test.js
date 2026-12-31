@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { gesture, same, lessons, midiFor } from "./chords.js";
+import { gesture, same, lessons, noteNumber } from "./chords.js";
 import { bars } from "./ode.js";
 test("stack order is free but extra and repeated pitches fail", () => {
   assert.ok(same("CEG", ["G", "C", "E"]));
@@ -19,5 +19,5 @@ test("a chord requires a common hold and at most 180 ms spread", () => {
 test("the melody stays on top and bass keys keep their register", () => {
   for (const [, list] of lessons.slice(5))
     assert.equal(list.map((s) => s.at(-1)).join(""), bars.slice(0, 2).join(""));
-  assert.deepEqual(["g", "c", "C", "G"].map(midiFor), [43, 48, 60, 67]);
+  assert.deepEqual(["g", "c", "C", "G"].map(noteNumber), [43, 48, 60, 67]);
 });

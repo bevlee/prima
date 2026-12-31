@@ -1,6 +1,7 @@
 // Salamander Grand Piano V3, Alexander Holm (public/piano/credits.txt).
 const buffers = new Map();
-const root = (midi) => Math.max(21, Math.min(108, 3 * Math.round(midi / 3)));
+const root = (number) =>
+  Math.max(21, Math.min(108, 3 * Math.round(number / 3)));
 const decoder =
   window.OfflineAudioContext && new OfflineAudioContext(2, 1, 44100);
 function load(note) {
@@ -14,14 +15,14 @@ function load(note) {
 }
 for (let n = 36; n <= 84; n += 3) load(n);
 
-export function piano(audio, midi, volume, t, bus) {
-  const key = root(midi);
+export function piano(audio, number, volume, t, bus) {
+  const key = root(number);
   load(key);
   const sample = buffers.get(key);
   if (!sample) return false;
   const source = audio.createBufferSource();
   source.buffer = sample;
-  source.playbackRate.value = 2 ** ((midi - key) / 12);
+  source.playbackRate.value = 2 ** ((number - key) / 12);
   const gain = audio.createGain();
   gain.gain.setValueAtTime(volume, t);
   gain.gain.setTargetAtTime(0, t + 0.43, 0.21);

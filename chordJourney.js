@@ -1,6 +1,6 @@
 import {
   lessons,
-  midiFor,
+  noteNumber,
   label,
   average,
   gesture,
@@ -124,7 +124,7 @@ export function chordJourney({ data, save, keys, play, unlock }) {
     $("listen").onclick = () => {
       if (running) return;
       const notes = current() || shapes[0];
-      for (const n of notes) play(midiFor(n), 0.75);
+      for (const n of notes) play(noteNumber(n), 0.75);
     };
     $("piano").hidden = false;
     $("bassPads").hidden = s !== 7;
@@ -139,7 +139,7 @@ export function chordJourney({ data, save, keys, play, unlock }) {
     $("checkChord").onclick = () => {
       if (results[index]) return advance();
       if (!selection.length) return;
-      for (const n of selection) play(midiFor(n), 0.75);
+      for (const n of selection) play(noteNumber(n), 0.75);
       grade(index, selection, performance.now());
     };
     index = extra = 0;
@@ -222,19 +222,17 @@ export function chordJourney({ data, save, keys, play, unlock }) {
     firstTry = false;
     results[i] = valid;
     const missing = [...shape].filter((n) => !notes.includes(n));
-    const msg = notes.includes("?")
-      ? "Use C3 or G2 for bass and C4–B4 for melody"
-      : !correct
-        ? missing.length
-          ? "Missing " + names(missing)
-          : "Remove the extra note"
-        : !valid
-          ? !group.overlap
-            ? "Keep the first key down until the others land"
-            : ms(spread) + " apart · Try closer"
-          : spread != null
-            ? ms(spread) + " apart"
-            : "Correct · " + names(shape);
+    const msg = !correct
+      ? missing.length
+        ? "Missing " + names(missing)
+        : "Remove the extra note"
+      : !valid
+        ? !group.overlap
+          ? "Keep the first key down until the others land"
+          : ms(spread) + " apart · Try closer"
+        : spread != null
+          ? ms(spread) + " apart"
+          : "Correct · " + names(shape);
     mark(step < 4 ? 0 : index, step < 4 ? [valid] : results);
     if (valid && together && !timed()) auto = setTimeout(advance, 480);
     paint(msg + (offset != null ? " · " + delta(offset) : ""));
@@ -260,31 +258,15 @@ export function chordJourney({ data, save, keys, play, unlock }) {
       gesture(group),
     );
   }
-  function answer(p, stamp = performance.now(), midi, id) {
+  function answer(n, stamp = performance.now(), id) {
     if (
       index >= shapes.length ||
       (!timed() && results[index]) ||
       (timed() && !running)
     )
       return;
-    const n =
-      step === 7 && midi != null
-        ? midi === 48
-          ? "c"
-          : midi === 43
-            ? "g"
-            : midi >= 60 && midi <= 71
-              ? p
-              : "?"
-        : p;
-    if (n === "?") {
-      if (!together) {
-        paint("Use C3 or G2 for bass and C4–B4 for melody");
-        return;
-      }
-    }
     if (timed() && stamp - origin - (data.offset || 0) < -0.38 * period) return;
-    play(midi ?? midiFor(n), 0.78);
+    play(noteNumber(n), 0.78);
     if (!together) {
       selection = selection.includes(n)
         ? selection.filter((k) => k !== n)

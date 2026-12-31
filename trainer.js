@@ -29,7 +29,7 @@ export function pool(mode) {
             clef,
             name,
             id: name + octave,
-            midi: 12 * (octave + 1) + pitch.indexOf(name),
+            number: 12 * (octave + 1) + pitch.indexOf(name),
             y: 159 - 11 * (step - (clef === "Treble" ? 30 : 18)),
           };
         }),
@@ -45,7 +45,4 @@ export function choose(mode, stats, previous, candidates = pool(mode)) {
   });
   let r = Math.random() * weights.reduce((a, b) => a + b);
   return options.find((_, i) => (r -= weights[i]) < 0) ?? options.at(-1);
-}
-export function midiAnswer([status, key, velocity]) {
-  if ((status & 240) === 144 && velocity > 0) return pitch[key % 12];
 }

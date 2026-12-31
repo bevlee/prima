@@ -7,10 +7,6 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {
     window.sounds = [];
-    window.midiInput = { state: "connected" };
-    navigator.requestMIDIAccess = async () => ({
-      inputs: new Map([[1, midiInput]]),
-    });
     for (const Type of [AudioBufferSourceNode, OscillatorNode]) {
       const start = Type.prototype.start;
       Type.prototype.start = function (t, ...args) {
@@ -25,22 +21,14 @@ try {
   });
   await page.goto(process.env.BASE_URL || "http://localhost:5178");
   await page.waitForSelector("#note[transform]");
-  await page.click("#midi");
+  await page.click("#settings");
+  await page.check("#middle");
+  await page.click('[aria-label="Close"]');
   await page.click('[data-mode="Bass"]');
   await page.waitForTimeout(500);
-  await page.evaluate(() =>
-    midiInput.onmidimessage({
-      data: [144, 60, 90],
-      timeStamp: performance.now(),
-    }),
-  );
+  await page.click('#piano [aria-label="C"]');
   await page.click('[data-mode="Treble"]');
-  await page.evaluate(() =>
-    midiInput.onmidimessage({
-      data: [144, 60, 90],
-      timeStamp: performance.now(),
-    }),
-  );
+  await page.keyboard.press("c");
   assert.deepEqual(
     await page.evaluate(() => sounds.map((s) => s.sample && s.rate)),
     [1, 1],
@@ -64,7 +52,7 @@ try {
   assert.match(await page.innerText(".timing"), /Missed/);
   assert.deepEqual(errors, []);
   console.log(
-    "Sampled MIDI, audio clock, pointer timing and missed notes passed",
+    "Sampled piano, audio clock, pointer timing and missed notes passed",
   );
 } finally {
   await browser.close();

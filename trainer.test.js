@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { pool, choose, midiAnswer } from "./trainer.js";
+import { pool, choose, pitch } from "./trainer.js";
 test("staff ranges and placement", () => {
   for (const [mode, ids, y] of [
     ["Treble", "F4 G4 A4 B4 C5 D5 E5 F5", 148],
@@ -13,19 +13,9 @@ test("staff ranges and placement", () => {
     );
     notes.forEach((n, i) => {
       assert.equal(n.y, y - i * 11);
-      assert.equal(midiAnswer([144, n.midi, 90]), n.name);
+      assert.equal(pitch[n.number % 12], n.name);
     });
   }
-});
-test("octave independent MIDI note-on, ignores releases and control messages", () => {
-  for (const key of [36, 48, 60, 72])
-    assert.equal(midiAnswer([150, key, 1]), "C");
-  for (const message of [
-    [144, 60, 0],
-    [128, 60, 90],
-    [176, 60, 90],
-  ])
-    assert.equal(midiAnswer(message), undefined);
 });
 test("mixed includes both clefs and avoids consecutive equal answers", () => {
   assert.equal(pool("Mixed").length, 17);

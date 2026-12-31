@@ -284,7 +284,7 @@ export function journey({ data, save, keys, play, resume, unlock }) {
       load(advance ? 5 : pass ? (step + 1) % 8 : step);
     };
   }
-  function answer(p, stamp = performance.now(), midi) {
+  function answer(p, stamp = performance.now()) {
     if (index >= events.length || run === "listen") return;
     if (timed()) {
       if (run !== "play") return;
@@ -322,13 +322,13 @@ export function journey({ data, save, keys, play, resume, unlock }) {
       );
       if (step === 6) {
         keys[p].dataset.result = results[i] ? "good" : "bad";
-        play(midi ?? 60 + pitch.indexOf(p));
+        play(60 + pitch.indexOf(p));
       }
       return;
     }
     const e = events[index],
       ok = p === e.name;
-    play(midi ?? 60 + pitch.indexOf(p));
+    play(60 + pitch.indexOf(p));
     if (!attempted) {
       results[index] = ok;
       if (step === 1) {

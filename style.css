@@ -77,7 +77,7 @@ main {
   margin: clamp(24px, 6vh, 74px) auto;
 }
 .toolbar {
-  justify-content: space-between;
+  justify-content: center;
   margin-bottom: 20px;
 }
 #modes {
@@ -86,8 +86,7 @@ main {
   border-radius: 15px;
   color: #636480;
 }
-#modes button,
-#midi {
+#modes button {
   padding: 0 20px;
   height: 42px;
   font-size: 14px;
@@ -101,16 +100,6 @@ main {
   background: white;
   color: #653fe1;
   box-shadow: 0 2px 5px #1c16421c;
-}
-#midi {
-  background: white;
-  border: 1px solid #dedee9;
-  box-shadow: 0 2px 3px #22224208;
-  color: #494962;
-  border-radius: 12px;
-}
-#midi:hover {
-  border-color: var(--purple);
 }
 section,
 dialog {
@@ -274,21 +263,13 @@ th {
   h1 {
     font-size: 22px;
   }
-  #modes button,
-  #midi {
+  #modes button {
     padding: 0 10px;
     font-size: 13px;
     gap: 6px;
   }
-  #midi span,
   footer div svg.lucide {
     display: none;
-  }
-  #midi {
-    position: relative;
-  }
-  #midi:has(span[data-active]) {
-    color: green;
   }
   section {
     padding: 24px 4% 32px;
@@ -334,7 +315,7 @@ th {
 }
 [hidden],
 .learning #staff,
-.learning #modes,
+.learning .toolbar,
 .learning footer {
   display: none !important;
 }
@@ -348,14 +329,6 @@ th {
 .learning main {
   margin: 18px auto;
   position: relative;
-}
-.learning .toolbar {
-  position: absolute;
-  right: 0;
-  top: -6px;
-}
-.learning #midi {
-  height: 34px;
 }
 .title,
 .actions,
