@@ -1,3 +1,4 @@
+import { lessonControls } from "./controls";
 import {
   lessons,
   noteNumber,
@@ -15,7 +16,7 @@ const $ = (id) => document.getElementById(id);
 const names = (notes) => [...notes].map(label).join(" + ");
 const ms = (n) => (n == null ? "—" : n + " ms");
 
-export function chordJourney({ data, save, keys, play, unlock }) {
+export function chordJourney({ show, data, save, keys, play, unlock }) {
   const state = (data.chords ??= { step: 0, tempo: 60, best: {} });
   let active = false,
     step,
@@ -64,10 +65,22 @@ export function chordJourney({ data, save, keys, play, unlock }) {
     running = false;
     clear();
   }
+  // Choose the range for a whole lesson so keys never move between attacks.
+  const supportsFive = () =>
+    shapes.every((shape) => /^[CDEFGcg]+$/.test(shape));
+  function keyboard(enabled) {
+    document.body.classList.toggle("simultaneous", enabled);
+    const compact = enabled && state.five && supportsFive();
+    $("piano").classList.toggle("five", !!compact);
+    $("piano").ariaLabel = compact ? "Piano from C to G" : "One octave piano";
+    for (const [n, key] of Object.entries(keys))
+      key.hidden = !!compact && ["G♯", "A", "A♯", "B"].includes(n);
+  }
   function leave() {
     if (!active) return;
     cancel();
     active = false;
+    keyboard(false);
     document.body.classList.remove("multi", "noLabels");
     for (const id of ["bassPads", "chordActions", "chordInfo"])
       $(id).hidden = true;
@@ -79,23 +92,32 @@ export function chordJourney({ data, save, keys, play, unlock }) {
     save();
     const [, list, tip] = lessons[s];
     shapes = list;
+    keyboard(mode);
     const passed = (i) =>
       ["build", "together", "mixed"].some((key) => state.best[i]?.[key] >= 80);
     events = list.map((_, beat) => ({ beat, length: 1 }));
     document.body.classList.toggle("noLabels", s === 2);
-    $("journey").innerHTML = `
-   <div class="title"><div><small>ODE TO JOY　 /　 CHAPTER 02</small><h2>Play together</h2></div>
-   <select id="steps" aria-label="Chord lesson">${lessons.map(([t], i) => `<option value="${i}" ${i === s ? "selected" : ""}>${i + 1}. ${t} ${passed(i) ? "✓" : ""}</option>`).join("")}</select></div>
-   <div class="track">${lessons.map(([t], i) => `<button aria-label="${t}" title="${t}" class="${i === s ? "current" : passed(i) ? "done" : ""}"></button>`).join("")}</div>
-   <p>${s === 6 && !mode ? "Rehearse each stack without a clock. Switch to Play together for the timed round." : s < 2 ? (mode ? lessons[1][2] : lessons[0][2]) : tip}</p>
-   <div class="chordModes"><button aria-pressed="${!mode}">One at a time</button><button aria-pressed="${mode}">Play together</button></div>
-   <div class="actions"><button id="listen">▶ Listen</button>
+    lessonControls({
+      show,
+      lessons,
+      step: s,
+      passed,
+      load,
+      tip:
+        (s === 6 && !mode
+          ? "Rehearse without a clock. Switch to Together for the timed round."
+          : s < 2
+            ? lessons[mode ? 1 : 0][2]
+            : tip) +
+        (mode
+          ? " Hold the keys together within 180 ms."
+          : " Choose the notes in any order, then press Check."),
+      mode: `<div class="chordModes"><button aria-pressed="${!mode}">One by one</button><button aria-pressed="${mode}">Together</button></div>`,
+      actions: `<button id="listen">▶ Listen</button>
    ${timed() ? `<select id="tempo" aria-label="Tempo">${[48, 60, 72, 84, 96].map((v) => `<option value="${v}" ${state.tempo === v ? "selected" : ""}>${v} BPM</option>`).join("")}</select><button id="begin" class="primary">Start</button>` : ""}
-   <button id="again">Restart</button></div>`;
-    $("steps").onchange = (e) => load(+e.target.value);
-    document
-      .querySelectorAll(".track button")
-      .forEach((b, i) => (b.onclick = () => load(i)));
+   ${mode && supportsFive() ? '<button id="range" aria-label="Five white keys" aria-pressed="' + !!state.five + '">5 keys</button>' : ""}
+`,
+    });
     document.querySelectorAll(".chordModes button").forEach(
       (b, i) =>
         (b.onclick = () => {
@@ -113,7 +135,14 @@ export function chordJourney({ data, save, keys, play, unlock }) {
           }
         }),
     );
-    $("again").onclick = () => load(s);
+    if ($("range"))
+      $("range").onclick = () => {
+        state.five = !state.five;
+        save();
+        keyboard(true);
+        $("range").setAttribute("aria-pressed", state.five);
+      };
+
     if (timed()) {
       $("tempo").onchange = (e) => {
         state.tempo = +e.target.value;
@@ -147,16 +176,28 @@ export function chordJourney({ data, save, keys, play, unlock }) {
     records = [];
     present();
   }
+  const portrait = matchMedia(
+    "(orientation:portrait) and (max-width:620px) and (min-height:660px)",
+  );
+  function redraw() {
+    mark = chordSheet(
+      $("sheet"),
+      step < 4 ? [current()] : shapes,
+      step === 7,
+      step >= 4 && step < 7 && portrait.matches,
+    );
+  }
+  portrait.addEventListener("change", () => {
+    if (active && step >= 4 && step < 7 && current()) {
+      redraw();
+      mark(index, results);
+    }
+  });
   function present() {
     clear();
     firstTry = true;
     started = performance.now();
-    if (step < 4 || !index)
-      mark = chordSheet(
-        $("sheet"),
-        step < 4 ? [current()] : shapes,
-        step === 7,
-      );
+    if (step < 4 || !index) redraw();
     mark(step < 4 ? 0 : index, step < 4 ? [] : results);
     paint(
       timed()
@@ -343,6 +384,8 @@ export function chordJourney({ data, save, keys, play, unlock }) {
   }
   function finish() {
     cancel();
+    keyboard(false);
+    $("range")?.remove();
     index = shapes.length;
     const count = records.filter((r) => r?.valid).length;
     const score = Math.round(
@@ -392,7 +435,7 @@ export function chordJourney({ data, save, keys, play, unlock }) {
      })
      .join(
        "",
-     )}</table></details><p>First attempts only. ${together ? "Notes must overlap within 180 ms." : "Timing and overlap are ungraded."}</p></div>`;
+     )}</table><p>First attempts only. ${together ? "Notes must overlap within 180 ms." : "Timing and overlap are ungraded."}</p></details></div>`;
     $("continue").onclick = () =>
       load(score < 80 ? step : (step + 1) % lessons.length);
   }
@@ -422,7 +465,7 @@ export function chordJourney({ data, save, keys, play, unlock }) {
     progress(show) {
       const last = state.best[step]?.last;
       show(
-        "Play together",
+        "Chord progress",
         `<table><tr><th>Lesson</th><th>Build</th><th>Play</th><th>Mixed</th></tr>${lessons.map(([t], i) => `<tr><td>${t}</td>${["build", "together", "mixed"].map((m) => `<td>${state.best[i]?.[m] != null ? state.best[i][m] + "%" : "—"}</td>`).join("")}</tr>`).join("")}</table>${last ? `<p>Last round · ${lessons[step][0]}<br>Response ${ms(last.latency)} · Spread ${ms(last.spread)} · Beat error ${ms(last.offset)}</p>` : ""}`,
       );
     },

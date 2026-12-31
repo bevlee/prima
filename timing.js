@@ -31,5 +31,5 @@ export function review(events, hits, first, offset, extras = []) {
       : null;
     return `<tr><td>${type}</td><td>${taps.length}/${all.length}</td><td>${mean === null ? "—" : mean + " ms"}</td></tr>`;
   }).join("");
-  return `<div class="timing"><table><tr><th>Note value</th><th>Hits</th><th>Avg. error</th></tr>${averages}</table><details ${events.length <= 4 ? "open" : ""}><summary>Every note · early or late</summary><table>${rows}</table>${extras.length ? "<p>Extra taps relative to the nearest note<br>" + extras.join("<br>") + "</p>" : ""}</details><p>Estimated start times only. Average error uses matched taps, early or late. Device correction ${offset} ms.</p></div>`;
+  return `<div class="timing"><table><tr><th>Note value</th><th>Hits</th><th>Avg. error</th></tr>${averages}</table><details><summary>Every note · early or late</summary><table>${rows}</table>${extras.length ? "<p>Extra taps relative to the nearest note<br>" + extras.join("<br>") + "</p>" : ""}<p>Estimated start times only. Average error uses matched taps, early or late. Device correction ${offset} ms.</p></details></div>`;
 }

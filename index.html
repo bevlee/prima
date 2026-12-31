@@ -18,10 +18,15 @@
               stroke-width="4"
               stroke-linecap="round"
             /></svg
-          >Prima
+          ><span>Prima</span>
         </h1>
-        <button id="history">
-          <i data-lucide="chart-no-axes-column"></i>Progress
+        <div id="paths">
+          <a id="practice" href="#practice">Notes</a>
+          <a id="switch" href="#ode">Ode to Joy</a>
+          <a id="other" href="#chords">Chords</a>
+        </div>
+        <button id="history" title="Progress" aria-label="Progress">
+          <i data-lucide="chart-no-axes-column"></i>
         </button>
         <button id="sound" aria-label="Mute piano"></button>
         <button id="settings" aria-label="Practice settings">
@@ -30,16 +35,12 @@
       </nav>
     </header>
     <main>
-      <div id="paths">
-        <a id="switch" href="#ode">♫ Ode to Joy</a
-        ><a id="other" href="#chords">Play together</a>
-      </div>
       <div id="journey" hidden></div>
       <div class="toolbar">
         <div id="modes" role="group" aria-label="Clef">
-          <button data-mode="Treble"><span>𝄞</span>Treble</button
-          ><button data-mode="Bass"><span>𝄢</span>Bass</button
-          ><button data-mode="Mixed"><i data-lucide="shuffle"></i>Mixed</button>
+          <button data-mode="Treble">Treble</button
+          ><button data-mode="Bass">Bass</button
+          ><button data-mode="Mixed">Mixed</button>
         </div>
       </div>
       <section>
@@ -73,20 +74,20 @@
       </section>
       <footer>
         <div>
-          <i data-lucide="target"></i><span>Accuracy<b id="accuracy"></b></span>
+          <span>Accuracy<b id="accuracy"></b></span>
         </div>
         <div>
-          <i data-lucide="timer"></i><span>Avg. time<b id="time"></b></span>
+          <span>Time<b id="time"></b></span>
         </div>
         <div>
-          <i data-lucide="flame"></i><span>Streak<b id="streak"></b></span>
+          <span>Streak<b id="streak"></b></span>
         </div>
         <button id="reset" aria-label="Restart session">
           <i data-lucide="rotate-ccw"></i>
         </button>
       </footer>
     </main>
-    <dialog>
+    <dialog aria-labelledby="dialogTitle">
       <form method="dialog">
         <button aria-label="Close"><i data-lucide="x"></i></button>
       </form>

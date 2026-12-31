@@ -1,3 +1,4 @@
+import { lessonControls } from "./controls";
 import { chordJourney } from "./chordJourney";
 import { position, delta, review } from "./timing";
 import { engrave } from "./sheet";
@@ -77,8 +78,8 @@ function notation(events, index, results, labels) {
  <path d="M10 38H590 M10 56H590 M10 74H590 M10 92H590 M10 110H590 M10 38V110 M590 38V110 ${single || labels ? "" : "M324 38V110"}" stroke="#45455b" stroke-width="1.6"/>
  <text x="20" y="92">&#xE050;</text>${single || labels ? "" : '<text x="68" y="56">&#xE084;</text><text x="68" y="92">&#xE084;</text>'}${glyphs}</svg>`;
 }
-export function journey({ data, save, keys, play, resume, unlock }) {
-  const multi = chordJourney({ data, save, keys, play, unlock });
+export function journey({ show, data, save, keys, play, resume, unlock }) {
+  const multi = chordJourney({ show, data, save, keys, play, unlock });
   const state = (data.ode ??= { step: 0, best: {}, tempo: 72 });
   let taps,
     track,
@@ -112,10 +113,11 @@ export function journey({ data, save, keys, play, resume, unlock }) {
     const chords = location.hash === "#chords";
     const learning = active || chords;
     document.body.classList.toggle("learning", learning);
-    $("other").href = chords ? "#ode" : "#chords";
-    $("other").textContent = chords ? "♫ Ode to Joy" : "Play together";
-    $("switch").href = learning ? "#practice" : "#ode";
-    $("switch").textContent = learning ? "← Free practice" : "♫ Ode to Joy";
+    for (const link of $("paths").children) {
+      if (link.hash === (learning ? location.hash : "#practice"))
+        link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
     for (const id of ["journey", "sheet"]) $(id).hidden = !learning;
     $("tap").hidden = true;
     $("piano").hidden = false;
@@ -153,20 +155,25 @@ export function journey({ data, save, keys, play, resume, unlock }) {
     events = s === 1 ? [] : score(lines);
     if (s === 1) selectNote();
     save();
-    $("journey").innerHTML = `
-   <div class="title"><div><small>BEETHOVEN　 /　 CHAPTER 01</small><h2>Ode to Joy</h2></div>
-   <select id="steps" aria-label="Journey step">${stages.map(([name], i) => `<option value="${i}" ${i === s ? "selected" : ""}>${i + 1}. ${name} ${i in state.best ? "✓" : ""}</option>`).join("")}</select></div>
-   <div class="track">${stages.map(([name], i) => `<button title="${name}" aria-label="${name}" class="${i === s ? "current" : i in state.best ? "done" : ""}"></button>`).join("")}</div>
-   <p>${s === 5 ? `Round ${state.round + 1}/4 · ${to - from === 1 ? "Bar " + to : "Bars " + (from + 1) + "–" + to} · Tap once per note after four clicks.` : stages[s][1]}</p>
-   <div class="actions">
-   ${s !== 7 && s !== 1 ? '<button id="listen">▶ Listen</button><select id="tempo" aria-label="Tempo">' + [48, 60, 72, 84, 96, 108].map((v) => `<option value="${v}" ${v === state.tempo ? "selected" : ""}>${v} BPM</option>`).join("") + "</select>" : ""}
+    lessonControls({
+      show,
+      lessons: stages,
+      step: s,
+      passed: (i) => i in state.best,
+      load,
+      tip:
+        stages[s][1] +
+        (s === 5
+          ? " The purple dot shows your tap. Left is early, right is late."
+          : ""),
+      actions: `   ${s !== 7 && s !== 1 ? '<button id="listen">▶ Listen</button><select id="tempo" aria-label="Tempo">' + [48, 60, 72, 84, 96, 108].map((v) => `<option value="${v}" ${v === state.tempo ? "selected" : ""}>${v} BPM</option>`).join("") + "</select>" : ""}
    ${timed() ? '<button class="primary" id="begin">Start</button>' : ""}
-   <button id="again">${s === 7 ? "New music" : "Restart"}</button></div>`;
-    $("steps").onchange = (e) => load(+e.target.value);
-    document
-      .querySelectorAll(".track button")
-      .forEach((b, i) => (b.onclick = () => load(i)));
-    $("again").onclick = () => load(s);
+`,
+    });
+    if (s === 7) {
+      $("again").title = "New music";
+      $("again").ariaLabel = "New music";
+    }
     if ($("tempo")) {
       $("tempo").onchange = (e) => {
         stop();
@@ -179,11 +186,6 @@ export function journey({ data, save, keys, play, resume, unlock }) {
     if (timed())
       $("begin").onclick = () =>
         run === "play" ? stop() : (stop(), start("play"));
-    if (s === 5)
-      $("journey").insertAdjacentHTML(
-        "beforeend",
-        '<div class="laneKey">← Early　│ Target　<span>● Tap</span>　Late →</div>',
-      );
     $("tap").hidden = s !== 5;
     $("piano").hidden = s === 5;
     reset();
@@ -202,7 +204,13 @@ export function journey({ data, save, keys, play, resume, unlock }) {
         '<div id="timingNow" role="status"></div>',
       );
     since = performance.now();
-    draw(timed() ? "Ready for a four-beat count-in" : "");
+    draw(
+      step === 5
+        ? `Round ${state.round + 1}/4 · Tap once per note`
+        : timed()
+          ? "Start after four clicks"
+          : "",
+    );
   }
   function draw(message) {
     clearKeys();
@@ -468,12 +476,14 @@ export function journey({ data, save, keys, play, resume, unlock }) {
       if (multi.active) return multi.progress(show);
       show(
         "Ode to Joy",
-        stages
-          .map(
-            ([name], i) =>
-              `<p>${i + 1}. ${name} · ${state.best[i] !== undefined ? state.best[i] + "%" : "—"}</p>`,
-          )
-          .join(""),
+        "<table><tr><th>Lesson</th><th>Best</th></tr>" +
+          stages
+            .map(
+              ([name], i) =>
+                `<tr><td>${i + 1}. ${name}</td><td>${state.best[i] !== undefined ? state.best[i] + "%" : "—"}</td></tr>`,
+            )
+            .join("") +
+          "</table>",
       );
     },
   };

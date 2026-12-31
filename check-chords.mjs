@@ -105,7 +105,7 @@ try {
     ),
     8,
   );
-  await click("#other");
+  await click("#switch");
   await page.clock.runFor(50);
   assert.equal(await page.inputValue("#steps"), "0");
   assert.deepEqual(errors, []);

@@ -49,6 +49,7 @@ try {
   await page.locator("#tap").dispatchEvent("pointerdown", { button: 0 });
   assert.match(await page.innerText("#timingNow"), /Note 1/);
   await page.waitForSelector(".summary");
+  await page.click(".timing summary");
   assert.match(await page.innerText(".timing"), /Missed/);
   assert.deepEqual(errors, []);
   console.log(

@@ -10,7 +10,7 @@ Bev Deploy uses Skaffold, the bevdev1/notes Docker Hub image and the notes Kuber
 
 ### Ode to Joy
 
-Open `/#ode` or choose Song journey from free practice. The beginner arrangement uses the opening eight bars of the Joy theme from Beethoven’s Symphony No. 9, Op. 125, IV ([Schott, London, 1867, full score](https://imslp.org/wiki/Symphony_No.9,_Op.125_(Beethoven,_Ludwig_van))), transposed to C major with simple piano accompaniment.
+Open `/#ode` or choose Ode to Joy in the navigation bar. The beginner arrangement uses the opening eight bars of the Joy theme from Beethoven’s Symphony No. 9, Op. 125, IV ([Schott, London, 1867, full score](https://imslp.org/wiki/Symphony_No.9,_Op.125_(Beethoven,_Ludwig_van))), transposed to C major with simple piano accompaniment.
 
 Play with A–G or the on-screen piano. Use Space or tap for rhythm. Practise bar 1, the dotted rhythm in bar 4, bars 3–4 and finally bars 1–4 before the eight-bar performance. Listen previews the part at the selected tempo. Start gives four beats before scoring. Each step passes at 80% on first attempts, with an extra tap costing one point in timed steps. The step menu allows free navigation. Best passing scores, current step and tempo are saved in this browser. Only the isolated recognition drill updates individual note statistics.
 
@@ -24,8 +24,12 @@ Device and Bluetooth delays may vary. Settings lets you subtract a known residua
 
 ### Play together
 
-Open `/#chords` or follow Play together from the practice screen. Eight lessons introduce stacked thirds and fifths, triads, chord changes, a two-bar harmonisation of Ode to Joy, timed playing and alternating bass attacks. The last exercise adds C3 and G2 pads (Z and X).
+Open `/#chords` or choose Chords in the navigation bar. Eight lessons introduce stacked thirds and fifths, triads, chord changes, a two-bar harmonisation of Ode to Joy, timed playing and alternating bass attacks. The last exercise adds C3 and G2 pads (Z and X).
 
-One at a time lets you toggle pitches in any order and check the selection. Play together groups attacks within 180 ms of the first press and requires all notes to overlap. Untimed correct gestures advance automatically. In the timed lesson the first press is graded against the beat, independently of the spread between presses. The device timing correction applies to the beat measurement. Results use first attempts. Build, simultaneous and mixed-mode best scores are stored separately in the browser.
+One by one lets you toggle pitches in any order and check the selection. Together groups attacks within 180 ms of the first press and requires all notes to overlap. Untimed correct gestures advance automatically. In the timed lesson the first press is graded against the beat, independently of the spread between presses. The device timing correction applies to the beat measurement. Results use first attempts. Build, simultaneous and mixed-mode best scores are stored separately in the browser.
 
 Run `node check-chords.mjs` with the same server settings as the other browser checks. This exercises touch, computer keys, the timed phrase and progress persistence.
+
+The lesson selector shows completed lessons. Open ? for instructions. In Together mode, choose 5 keys to widen C–G when the whole lesson fits that range. The choice persists on this device. Rotate the phone for a side-by-side score and controls.
+
+Run `node check-mobile-piano.mjs` and `node check-mobile-audio.mjs` with Playwright Chromium and WebKit installed for the mobile checks.

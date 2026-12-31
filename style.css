@@ -1,131 +1,345 @@
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-  background:
-    radial-gradient(#dedeea 0.7px, transparent 0.9px) 50% 0/18px 18px,
-    #f6f6fb;
-  color: #212237;
+:root {
+  --paper: #fff;
+  --ink: #24233b;
+  --quiet: #676781;
+  --line: #e5e4ee;
+  --purple: #6841e8;
+  --tint: #eee9ff;
+  --good: #087d60;
+  --bad: #cf3458;
+  --rail: #f0eff7;
+  --measure: 740px;
   font:
     600 15px "Manrope Variable",
     sans-serif;
-  --purple: #7049ef;
+  color: var(--ink);
+  background: #fafafe;
 }
-button {
-  font: inherit;
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+[hidden],
+.learning :is(#staff, .toolbar, footer),
+body:has(.summary)
+  :is(#piano, #tap, .actions > *:not(#again), .chordModes, #prompt:empty) {
+  display: none !important;
+}
+button,
+select,
+input {
   color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button,
+select {
   border: 0;
   background: none;
-  cursor: pointer;
+  padding: 9px 12px;
+  border-radius: 10px;
+  touch-action: manipulation;
+  font-weight: 750;
+}
+button,
+a,
+select {
+  transition: color 0.12s;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button,
+nav,
+h1,
+#paths,
+#modes,
+.lesson,
+.actions,
+.chordModes,
+footer,
+#chordInfo,
+#bassPads,
+#chordActions {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  border-radius: 10px;
-  padding: 10px;
-  touch-action: manipulation;
+  gap: 6px;
 }
-button:hover {
-  background: #ededf7;
+a {
+  color: var(--purple);
+  text-decoration: none;
 }
-button:focus-visible {
-  outline: 3px solid #ac99ff;
-  outline-offset: 1px;
+:focus-visible {
+  outline: 3px solid #a18af5;
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  button:not(:disabled):hover,
+  select:hover,
+  #paths a:hover {
+    background: var(--rail);
+    color: var(--purple);
+  }
 }
 .lucide {
-  width: 20px;
-  height: 20px;
-  stroke-width: 1.9;
-}
-header {
-  background: white;
-  border-bottom: 1px solid #e6e6ef;
-}
-nav,
-.toolbar,
-footer,
-footer div,
-h1,
-#modes {
-  display: flex;
-  align-items: center;
+  width: 19px;
+  height: 19px;
+  stroke-width: 2;
 }
 nav {
-  max-width: 1160px;
+  max-width: 960px;
   margin: auto;
+  padding: 0 24px;
   height: 78px;
-  gap: 8px;
-  padding: 0 5%;
-  color: #52536a;
+  color: var(--quiet);
+  position: relative;
 }
 h1 {
-  font-size: 26px;
-  font-weight: 850;
-  letter-spacing: -1.3px;
-  gap: 10px;
   margin-right: auto;
-  color: #212237;
+  font-size: 24px;
+  letter-spacing: -1px;
+  color: var(--ink);
+  font-weight: 850;
+  gap: 9px;
 }
-#history {
-  font-weight: 750;
+h1 svg {
+  width: 34px;
+}
+nav button,
+form button,
+#again,
+#help,
+#reset {
+  padding: 0;
+  width: 40px;
+  height: 40px;
+}
+#paths {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 4px;
+}
+#paths a {
+  padding: 9px 16px;
+  color: var(--quiet);
+  border-radius: 20px;
+  white-space: nowrap;
   font-size: 14px;
-  margin-right: 12px;
+  font-weight: 760;
+}
+#paths [aria-current] {
+  background: var(--tint);
+  color: #5a32d0;
 }
 main {
-  width: min(740px, 92%);
-  margin: clamp(24px, 6vh, 74px) auto;
+  width: min(94%, var(--measure));
+  margin: clamp(8px, 2vh, 36px) auto 0;
 }
-.toolbar {
-  justify-content: center;
-  margin-bottom: 20px;
+.toolbar,
+#journey {
+  margin: 0 auto 16px;
 }
-#modes {
-  background: #e9e9f3;
+#modes,
+.chordModes {
   padding: 4px;
-  border-radius: 15px;
-  color: #636480;
+  border-radius: 14px;
+  background: var(--rail);
+  width: fit-content;
+  margin: auto;
+  gap: 2px;
 }
-#modes button {
-  padding: 0 20px;
-  height: 42px;
+#modes button,
+.chordModes button {
   font-size: 14px;
-  font-weight: 750;
+  padding: 8px 17px;
+  color: var(--quiet);
+  white-space: nowrap;
 }
-#modes span {
-  font: 26px Georgia;
-  line-height: 1;
+
+#modes [aria-pressed="true"],
+.chordModes [aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--purple);
+  box-shadow: 0 1px 4px #21213d16;
 }
-#modes button[aria-pressed="true"] {
-  background: white;
-  color: #653fe1;
-  box-shadow: 0 2px 5px #1c16421c;
+#journey {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 0 5px;
+}
+.lesson {
+  gap: 0;
+}
+#steps {
+  font-size: 18px;
+  letter-spacing: -0.4px;
+  font-weight: 800;
+  padding-left: 4px;
+  max-width: 235px;
+}
+#help span {
+  border: 1.6px solid currentColor;
+  width: 17px;
+  line-height: 14px;
+  height: 17px;
+  border-radius: 50%;
+  font-size: 12px;
+}
+#help,
+.actions,
+.actions select,
+#reset {
+  color: var(--quiet);
+}
+.actions,
+.chordModes button {
+  font-size: 13px;
+}
+.actions {
+  gap: 2px;
+}
+#listen {
+  color: var(--purple);
+}
+#range[aria-pressed="true"],
+#bassPads [data-hint] {
+  background: var(--tint);
+  color: var(--purple);
+}
+#begin,
+.primary,
+#tap,
+#confirm {
+  background: var(--purple);
+  color: white;
+  padding: 11px 20px;
+  border-radius: 12px;
+}
+.primary:hover,
+#confirm:hover,
+#tap:active {
+  filter: brightness(0.92);
 }
 section,
 dialog {
-  border: 1px solid #e3e3ef;
-  border-radius: 26px;
-  background: white;
-  box-shadow:
-    0 16px 42px #2821640a,
-    0 3px 6px #28216406;
-  padding: 16px 7% 6%;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: 0 8px 32px #27235006;
+}
+section {
+  padding: 18px 6% 36px;
+}
+#staff,
+#sheet svg {
+  display: block;
+  margin: auto;
+  width: 100%;
+  fill: currentColor;
+  font: 88px Bravura;
 }
 #staff {
-  display: block;
-  width: 100%;
-  font: 88px Bravura;
-  fill: currentColor;
-  color: #202033;
+  max-height: 30vh;
 }
-#note {
+#sheet svg {
+  font-size: 72px;
+  max-height: 38vh;
+}
+#sheet:not(:has(.summary)) {
+  display: grid;
+  place-items: center;
+  min-height: clamp(135px, 23vh, 215px);
+}
+#note,
+#timingNow,
+.laneKey span {
   color: var(--purple);
 }
-#prompt {
+#sheet .playing {
+  filter: drop-shadow(0 0 4px #9063ff77);
+}
+#sheet .playing .vf-notehead {
+  stroke-width: 2;
+}
+#prompt,
+#timingNow,
+.laneKey {
+  display: grid;
+  place-items: center;
   text-align: center;
-  color: #6b6c84;
-  margin: 0 0 20px;
-  height: 23px;
+  min-height: 28px;
+  font-size: 15px;
+  font-weight: 730;
+  font-variant-numeric: tabular-nums;
+}
+#timingNow {
+  min-height: 22px;
+  font-size: 13px;
+}
+.laneKey {
+  display: block;
+  width: 100%;
+  font-size: 12px;
+  color: var(--quiet);
+  min-height: 0;
+}
+#chordInfo {
+  min-height: 32px;
+  color: var(--quiet);
+  font-size: 13px;
+  margin: 6px auto;
+  flex-wrap: wrap;
+}
+#chordInfo span {
+  margin-right: 6px;
+}
+#chordInfo strong {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--rail);
+}
+#chordInfo .filled {
+  background: var(--tint);
+  color: var(--purple);
+}
+#bassPads button {
+  flex: 1;
+  background: var(--rail);
+  height: 42px;
+}
+#chordActions {
+  margin-top: 25px;
+}
+#chordActions button {
+  min-width: 96px;
+}
+#tap {
+  width: 100%;
+  margin-top: 16px;
+  min-height: 128px;
+}
+#piano,
+#tap,
+#piano button,
+#bassPads button {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 #piano {
   display: flex;
@@ -142,7 +356,7 @@ dialog {
   margin: 28px 6px 12px;
 }
 #piano button {
-  width: calc(100% / 7);
+  width: calc(100% / var(--whites, 7));
   align-items: end;
   padding-bottom: 16px;
   background: linear-gradient(#e6e6ef, #fff 22%, #fdfdff);
@@ -154,6 +368,7 @@ dialog {
   font-weight: 800;
 }
 #piano .black {
+  left: calc(100% * var(--after) / var(--whites, 7));
   position: absolute;
   top: 0;
   transform: translateX(-50%);
@@ -187,466 +402,588 @@ dialog {
 #piano [data-result="bad"] {
   background: #ffb6c1;
 }
+#piano [data-hint] {
+  background: #e3dbff;
+  color: #5126cd;
+  box-shadow: inset 0 -6px #bca9ff;
+}
+.noLabels #piano button {
+  color: transparent !important;
+}
+#piano.five {
+  --whites: 5;
+}
+#piano.five .black {
+  width: 11.6%;
+}
 footer {
-  margin: 29px 4%;
-  justify-content: space-between;
-  color: #72738a;
+  margin: 16px auto;
+  gap: 28px;
   font-size: 13px;
+  color: var(--quiet);
 }
-footer div {
-  gap: 13px;
-}
-footer div svg.lucide {
-  color: var(--purple);
-  background: #eae5ff;
-  padding: 10px;
-  width: 43px;
-  height: 43px;
-  border-radius: 14px;
-}
-footer div:nth-child(2) svg.lucide {
-  color: #297ba1;
-  background: #def0fc;
-}
-footer div:nth-child(3) svg.lucide {
-  color: #e17439;
-  background: #ffeadb;
-}
-b {
-  display: block;
-  font-size: 21px;
+footer b {
+  margin-left: 6px;
+  color: var(--ink);
   font-weight: 800;
-  color: #212237;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.summary {
+  text-align: center;
+  padding: 24px 0 12px;
+}
+.summary b,
+h2 {
+  font-size: 23px;
+  letter-spacing: -0.6px;
+  font-weight: 820;
+}
+.summary button {
+  margin: 16px auto 0;
+}
+.nextChapter {
+  display: block;
+  margin-top: 18px;
+}
+.timing {
+  max-width: 460px;
+  margin: 16px auto 0;
 }
 dialog {
-  width: min(420px, 93%);
+  width: min(420px, 94vw);
+  max-height: 85dvh;
+  color: var(--ink);
   padding: 24px;
-  color: inherit;
-  max-height: 85vh;
+  box-shadow: 0 20px 90px #1f19362e;
 }
 dialog::backdrop {
-  background: #18172e52;
+  background: #17152e5c;
 }
 form {
   float: right;
+  margin: -5px -7px 0 0;
 }
 h2 {
-  margin: 4px 0 20px;
+  margin-bottom: 16px;
 }
-p {
-  color: #65657b;
-  line-height: 1.6;
+dialog label,
+details {
+  display: block;
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
 }
-table {
-  width: 100%;
-  text-align: right;
+dialog label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+}
+input {
+  accent-color: var(--purple);
+  width: 20px;
+  height: 20px;
+}
+#offset {
+  width: 78px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+summary {
+  color: var(--purple);
+  cursor: pointer;
+  padding: 12px 0 4px;
   font-size: 14px;
 }
-td,
+p {
+  font-size: 14px;
+  color: var(--quiet);
+  line-height: 1.55;
+  margin: 8px 0;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 9px 3px;
+  border-bottom: 1px solid var(--line);
+}
 th {
-  padding: 5px;
-  border-bottom: 1px solid #eeeeff;
+  color: var(--quiet);
+}
+:is(td, th):first-child {
+  text-align: left;
 }
 #confirm {
-  background: var(--purple);
-  color: white;
+  margin-top: 18px;
+}
+@media (max-width: 780px) {
+  nav {
+    padding: 0 10px;
+    height: 58px;
+    gap: 0;
+  }
+  h1 span {
+    display: none;
+  }
+  #paths {
+    position: static;
+    transform: none;
+    margin-right: auto;
+  }
+  #paths a {
+    font-size: 13px;
+    padding: 8px 11px;
+  }
+  #journey {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 5px;
+  }
+  .actions {
+    justify-self: end;
+  }
+  .multi .actions {
+    grid-column: 1/-1;
+    justify-self: center;
+  }
+  #steps {
+    font-size: 16px;
+    max-width: 190px;
+  }
+  main {
+    margin-top: 10px;
+  }
 }
 @media (max-width: 620px) {
   nav {
-    height: 65px;
-    gap: 0;
-    padding: 0 3%;
-  }
-  #history {
-    margin: 0;
+    padding: 0 6px;
   }
   h1 {
-    font-size: 22px;
-  }
-  #modes button {
-    padding: 0 10px;
-    font-size: 13px;
-    gap: 6px;
-  }
-  footer div svg.lucide {
     display: none;
   }
+  #paths {
+    gap: 0;
+  }
+  #paths a {
+    padding: 9px;
+  }
+  nav button {
+    width: 36px;
+  }
+  #journey,
+  .toolbar {
+    margin-bottom: 8px;
+  }
+  .lesson {
+    justify-self: center;
+  }
+  #journey {
+    display: flex;
+    justify-content: center;
+    padding: 0;
+  }
+  .actions {
+    width: 100%;
+    gap: 1px;
+  }
+  .actions > * {
+    font-size: 13px;
+    padding: 8px;
+  }
+  #begin {
+    padding: 9px 14px;
+  }
+  #modes button,
+  .chordModes button {
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+  #steps {
+    max-width: 180px;
+  }
+  .chordModes {
+    margin: 0;
+  }
+  .multi .lesson {
+    flex: 1;
+    min-width: 0;
+    justify-content: flex-start;
+  }
+  .multi #steps {
+    width: 100%;
+    min-width: 0;
+    padding-left: 0;
+  }
+  .multi #help {
+    width: 26px;
+    flex: none;
+  }
   section {
-    padding: 24px 4% 32px;
+    padding: 8px 4% 26px;
+    border-radius: 18px;
   }
   #staff {
-    margin: 8px 0 22px;
+    min-height: 148px;
   }
   #piano {
-    height: 39vw;
+    height: min(42vw, 185px);
+    margin-top: 16px;
   }
   #piano button {
     font-size: 15px;
   }
   footer {
-    margin: 22px 3%;
+    gap: 13px;
+    font-size: 12px;
+  }
+  footer b {
+    margin-left: 3px;
+    font-size: 13px;
+  }
+  #prompt {
+    font-size: 14px;
+  }
+  dialog {
+    padding: 18px;
+  }
+  table {
+    font-size: 12px;
+  }
+  #sheet svg {
+    max-height: 36dvh;
+  }
+  .timing {
+    margin-top: 8px;
   }
 }
-@media (min-width: 621px) and (max-height: 850px) {
+@media (max-width: 365px) {
+  #paths a {
+    font-size: 12px;
+    padding: 8px 6px;
+  }
+  nav button {
+    width: 34px;
+  }
+  .chordModes button,
+  .actions > *,
+  #begin {
+    padding: 8px 5px;
+    font-size: 12px;
+  }
+  #steps {
+    font-size: 14px;
+  }
+  footer {
+    gap: 6px;
+  }
+}
+/* In simultaneous mode the score gets the flexible space, the keys stay put. */
+@media (max-width: 620px),
+  (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  .simultaneous {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .simultaneous main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    width: 100%;
+    padding: 0 max(9px, env(safe-area-inset-right)) 0
+      max(9px, env(safe-area-inset-left));
+    margin: 0;
+  }
+  .simultaneous #journey {
+    width: 100%;
+  }
+  .simultaneous section {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 0;
+    box-shadow: none;
+    background: none;
+    border: 0;
+  }
+  .simultaneous #sheet:not(:has(.summary)) {
+    min-height: 0;
+    flex: 1;
+    display: grid;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+  }
+  .simultaneous #sheet svg {
+    max-height: 24dvh;
+  }
+  .simultaneous #prompt {
+    min-height: 43px;
+    text-align: center;
+    font-size: 13px;
+  }
+  .simultaneous #chordInfo {
+    margin: 0 0 12px;
+  }
+  .simultaneous #bassPads {
+    margin-bottom: 14px;
+  }
+  .simultaneous #piano {
+    flex: none;
+    height: min(50vw, 27dvh, 210px);
+    margin: 0;
+    box-shadow:
+      0 0 0 5px #232333,
+      0 7px 0 4px #151623;
+  }
+  .simultaneous #piano .black {
+    height: 43%;
+  }
+  .simultaneous #piano button {
+    padding-bottom: 14px;
+    font-size: 17px;
+  }
+}
+@media (orientation: portrait) and (max-height: 685px) {
+  .simultaneous #sheet svg {
+    max-height: 18dvh;
+  }
+  .simultaneous #piano {
+    height: min(50vw, 25dvh);
+  }
+  .simultaneous #chordInfo {
+    display: none;
+  }
+  .simultaneous #bassPads button {
+    height: 34px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  nav {
+    height: 42px;
+    max-width: 850px;
+    padding: 0 12px;
+  }
+  h1 span {
+    display: none;
+  }
+  main:not(:has(.summary)) {
+    display: grid;
+    grid-template-columns: min(36vw, 336px) 1fr;
+    grid-template-rows: 1fr auto auto;
+    column-gap: 12px;
+    width: 100%;
+    padding: 0 12px;
+    margin: 0 auto;
+  }
+  main:not(:has(.summary)) section {
+    display: contents;
+  }
+  main:not(:has(.summary)) #journey,
+  .toolbar {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    grid-area: 1/1/3/2;
+    align-self: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+  }
+  #steps {
+    font-size: 14px;
+    min-width: 0;
+    padding: 5px;
+    max-width: 28vw;
+  }
+  .actions {
+    justify-content: center;
+    align-self: center;
+    flex-wrap: wrap;
+  }
+  .actions > *,
+  #begin,
+  .chordModes button {
+    padding: 6px;
+    font-size: 12px;
+  }
+  #again,
+  #help {
+    height: 30px;
+    width: 30px;
+  }
+  #sheet:not(:has(.summary)),
+  #staff {
+    grid-area: 1/2;
+    background: white;
+    min-height: 0;
+    border-radius: 12px;
+  }
+  #sheet svg,
+  #staff {
+    max-height: 28dvh;
+  }
+  #prompt,
+  .simultaneous #prompt {
+    grid-area: 2/2;
+    font-size: 12px;
+    min-height: 30px;
+  }
+  #chordInfo {
+    display: none;
+  }
+  #timingNow {
+    grid-area: 2/1;
+  }
+  #piano,
+  .simultaneous #piano,
+  #tap {
+    grid-area: 3/1/4/3;
+    height: min(40dvh, 200px);
+    margin: 10px 0 0;
+    min-height: 0;
+  }
+  #bassPads,
+  .simultaneous #bassPads {
+    grid-area: 3/1;
+    margin: 10px 8px 0 0;
+    width: 32%;
+    flex-direction: column;
+  }
+  #bassPads button {
+    flex: 1;
+    width: 100%;
+    font-size: 12px;
+    padding: 4px;
+  }
+  #bassPads:not([hidden]) + #piano,
+  .simultaneous #bassPads:not([hidden]) + #piano {
+    margin-left: min(13vw, 128px);
+  }
+  #chordActions,
+  footer {
+    grid-column: 1/-1;
+    margin: 15px auto 0;
+  }
+  #modes {
+    flex-wrap: wrap;
+  }
+  #modes button {
+    padding: 6px;
+  }
+  body:not(.simultaneous) main:not(:has(.summary)) #piano {
+    height: 31dvh;
+  }
+  .laneKey {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+@media (min-width: 781px) {
+  .multi .actions {
+    margin-left: auto;
+  }
+  .multi #journey {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 8px;
+  }
+  .multi .actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .multi .chordModes {
+    grid-column: 1/-1;
+  }
+  .multi .lesson {
+    justify-self: start;
+  }
+}
+@media (max-width: 780px) {
+  body:has(.summary) .actions {
+    width: auto;
+    grid-column: auto;
+  }
+}
+@media (max-width: 620px) and (orientation: portrait) and (min-height: 660px) {
+  .simultaneous #sheet svg {
+    max-height: 31dvh;
+  }
+}
+@media (max-height: 650px) and (orientation: portrait) {
+  main {
+    margin-top: 0;
+  }
+  #sheet svg {
+    max-height: 31dvh;
+  }
+  section {
+    padding: 4px 4% 20px;
+  }
+  footer {
+    margin: 8px 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  .simultaneous #piano {
+    height: 34dvh;
+  }
+  footer {
+    margin-top: 8px;
+  }
+}
+@media (min-width: 781px) and (max-height: 820px) {
   nav {
     height: 62px;
   }
   main {
-    margin: 20px auto;
-  }
-  .toolbar {
-    margin-bottom: 12px;
+    margin-top: 8px;
   }
   section {
-    padding: 4px 7% 28px;
-  }
-  #staff {
-    height: clamp(155px, 26vh, 218px);
+    padding-top: 10px;
+    padding-bottom: 20px;
   }
   #piano {
-    margin-top: 18px;
+    margin-top: 16px;
   }
-  #prompt {
-    margin-bottom: 12px;
-  }
-  footer {
-    margin-top: 18px;
+  #sheet:not(:has(.summary)) {
+    min-height: 18vh;
   }
 }
-[hidden],
-.learning #staff,
-.learning .toolbar,
-.learning footer {
-  display: none !important;
-}
-#switch {
-  display: inline-block;
-  color: #623bd5;
-  text-decoration: none;
-  font-weight: 800;
-  margin-bottom: 16px;
-}
-.learning main {
-  margin: 18px auto;
-  position: relative;
-}
-.title,
-.actions,
-.track {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.title {
-  justify-content: space-between;
-  margin: 12px 0;
-}
-.title small {
-  font-size: 10px;
-  letter-spacing: 1.4px;
-  color: #7049ef;
-}
-.title h2 {
-  margin: 2px 0;
-  font-size: clamp(24px, 4vw, 34px);
-  letter-spacing: -1px;
-}
-.track button {
-  flex: 1;
-  padding: 9px 0;
-  background: transparent;
-}
-.track button:before {
-  content: "";
-  background: #dcdcec;
-  width: 100%;
-  height: 7px;
-  border-radius: 9px;
-}
-.track .current:before {
-  background: #7049ef;
-}
-.track .done:before {
-  background: #23b292;
-}
-#journey p {
-  margin: 6px 0 12px;
-  font-size: 14px;
-}
-.actions {
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
-.learning select,
-.actions button,
-.primary {
-  font: inherit;
-  font-size: 14px;
-  background: white;
-  border: 1px solid #dad9eb;
-  padding: 9px 12px;
-  border-radius: 11px;
-  color: #504d69;
-  cursor: pointer;
-}
-#steps {
-  max-width: 49%;
-}
-#again {
-  margin-left: auto;
-  background: transparent;
-}
-.learning .primary,
-#tap {
-  background: #7049ef;
-  color: white;
-  border: 0;
-}
-#sheet svg {
-  display: block;
-  width: 100%;
-  font: 72px Bravura;
-  fill: currentColor;
-}
-.learning #prompt {
-  margin: 0;
-  font-size: 14px;
-}
-.learning #piano {
-  height: clamp(128px, 20vh, 185px);
-  margin-top: 14px;
-}
-#piano [data-hint] {
-  background: #dbd1ff;
-  color: #5730d4;
-  box-shadow: inset 0 -7px #9978ff;
-}
-#tap {
-  width: 100%;
-  margin-top: 18px;
-  min-height: 104px;
-}
-#tap:active {
-  background: #5631bd;
-}
-.summary {
-  text-align: center;
-  padding: 18px 0;
-}
-.summary button {
-  margin: auto;
-}
-@media (max-width: 520px) {
-  .actions {
-    gap: 4px;
+@media (orientation: landscape) and (max-height: 540px) {
+  nav {
+    height: 42px;
   }
-  .learning select,
-  .actions button {
-    font-size: 12px;
-    padding: 10px 7px;
-  }
-  .title small {
-    font-size: 9px;
-    letter-spacing: 0.7px;
-  }
-  .learning section {
-    padding: 14px 4% 24px;
-  }
-  .learning #piano {
-    height: 36vw;
+  main:not(:has(.summary)) #journey {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
   }
 }
-#sheet svg {
-  margin: auto;
+select:is(#steps, #tempo) {
+  appearance: none;
+  padding-right: 19px;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='m2 2 4 4 4-4' fill='none' stroke='%23676781' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E")
+    no-repeat right 3px center;
 }
-#sheet .playing {
-  filter: drop-shadow(0 0 4px #9063ff99);
-}
-#sheet .playing .vf-notehead {
-  stroke-width: 2;
-}
-.learning:has(.vf-stave) section {
-  padding-top: 4px;
-  padding-bottom: 22px;
-}
-#timingNow {
-  text-align: center;
-  min-height: 22px;
-  color: var(--purple);
-  font-variant-numeric: tabular-nums;
-}
-.timing {
-  font-size: 13px;
-  margin: 0 auto 15px;
-  max-width: 440px;
-}
-.timing table {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-.timing :is(td, th):first-child {
-  text-align: left;
-}
-.timing summary {
-  cursor: pointer;
-  color: var(--purple);
-  padding: 12px 0;
-}
-.timing p {
-  font-size: 12px;
-}
-#offset {
-  width: 76px;
-  padding: 5px;
-}
-#tap,
-#piano button {
-  touch-action: none;
-}
-.laneKey {
-  font-size: 13px;
-  text-align: center;
-  margin: 0 auto 10px;
-  color: #605d79;
-}
-.laneKey span {
-  color: var(--purple);
-}
-#paths {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  margin-bottom: 18px;
-}
-#paths a {
-  font-weight: 800;
-  font-size: 14px;
-  text-decoration: none;
-  color: #603bd4;
-  margin: 0;
-}
-#paths a:hover {
-  text-decoration: underline;
-}
-.chordModes {
-  display: flex;
-  gap: 4px;
-  background: #e9e9f3;
-  border-radius: 14px;
-  padding: 4px;
-  margin: 10px 0 14px;
-}
-.chordModes button {
-  flex: 1;
-  padding: 8px 0;
-  font-size: 14px;
-  color: #656482;
-}
-.chordModes [aria-pressed="true"] {
-  color: #603bd4;
-  background: white;
-  box-shadow: 0 2px 6px #2119581a;
-}
-.multi #prompt {
-  min-height: 22px;
-  height: auto;
-}
-#chordInfo,
-#chordActions,
-#bassPads {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-#chordInfo {
-  margin: 7px 0 14px;
-  font-variant-numeric: tabular-nums;
-  flex-wrap: wrap;
-}
-#chordInfo span {
-  color: #74718b;
-  font-size: 13px;
-  margin-right: 8px;
-}
-#chordInfo strong {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 32px;
-  border: 1px dashed #c0bad4;
-  border-radius: 10px;
-  color: #6c53b5;
-}
-#chordInfo .filled,
-#bassPads [data-hint] {
-  background: #e8e2ff;
-  border: 1px solid #baa6fb;
-}
-#chordActions:not(:empty) {
-  margin-top: 24px;
-}
-#chordActions button {
-  min-width: 106px;
-}
-#bassPads button {
-  flex: 1;
-  border: 1px solid #cac6e1;
-  background: #f4f2ff;
-  touch-action: none;
-  user-select: none;
-}
-#piano,
-#bassPads {
-  user-select: none;
-  -webkit-user-select: none;
-}
-.noLabels #piano button {
-  color: transparent !important;
-}
-.multi button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-@media (max-width: 520px) {
-  #paths {
-    gap: 14px;
-  }
-  #paths a,
-  .chordModes button {
-    font-size: 13px;
-  }
-  .multi .title h2 {
-    font-size: 21px;
-  }
-}
-.nextChapter {
-  display: inline-block;
-  margin-top: 16px;
-  font-weight: 800;
-  color: var(--purple);
-  text-decoration: none;
-}
-@media (max-width: 400px) {
-  .multi #journey p {
-    font-size: 13px;
-  }
-  .multi .track button {
-    padding: 6px 0;
-  }
-  .multi .title {
-    margin: 4px 0;
-  }
-  .multi .actions {
-    margin-bottom: 10px;
-  }
-  .multi #chordInfo {
-    margin-bottom: 8px;
-  }
-  .multi #piano {
-    height: 32vw;
-  }
-  .multi #piano button {
-    padding-bottom: 11px;
+@media (orientation: landscape) and (max-height: 540px) {
+  select:is(#steps, #tempo) {
+    height: 30px;
+    padding-block: 2px;
   }
 }

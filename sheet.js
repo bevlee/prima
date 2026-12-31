@@ -123,11 +123,11 @@ function tapLane(svg, elements, events, stride, width) {
 }
 
 // One isolated shape, or a pair of aligned four-beat measures.
-export function chordSheet(container, shapes, hands) {
+export function chordSheet(container, shapes, hands, wrap = false) {
   container.replaceChildren();
   const single = shapes.length === 1,
-    width = single ? 380 : 600,
-    height = hands ? 205 : 118;
+    width = single || wrap ? 380 : 600,
+    height = hands ? 205 : wrap ? 222 : 118;
   const renderer = new Renderer(container, Renderer.Backends.SVG);
   renderer.resize(width, height);
   const svg = container.querySelector("svg");
@@ -145,13 +145,13 @@ export function chordSheet(container, shapes, hands) {
     const staves = (hands ? ["treble", "bass"] : ["treble"]).map(
       (clef, row) => {
         const staff = new Stave(
-          start ? 323 : 6,
-          row * 88 - 6,
-          single ? 368 : start ? 270 : 317,
+          start && !wrap ? 323 : 6,
+          row * 88 - 6 + (start && wrap ? 104 : 0),
+          single || wrap ? 368 : start ? 270 : 317,
         );
-        if (!start) {
+        if (!start || wrap) {
           staff.addClef(clef);
-          if (!single) staff.addTimeSignature("4/4");
+          if (!single && !start) staff.addTimeSignature("4/4");
         }
         if (single) staff.setNoteStartX(184);
         if (start + 4 >= shapes.length && !single)

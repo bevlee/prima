@@ -5,10 +5,6 @@ import {
   createIcons,
   ChartNoAxesColumn,
   Settings2,
-  Shuffle,
-  Target,
-  Timer,
-  Flame,
   RotateCcw,
   X,
   Volume2,
@@ -22,10 +18,6 @@ const icons = () =>
     icons: {
       ChartNoAxesColumn,
       Settings2,
-      Shuffle,
-      Target,
-      Timer,
-      Flame,
       RotateCcw,
       X,
       Volume2,
@@ -46,7 +38,7 @@ for (const p of pitch) {
   key.ariaLabel = p;
   if (p.includes("♯")) {
     key.className = "black";
-    key.style.left = (100 * whites) / 7 + "%";
+    key.style.setProperty("--after", whites);
   } else {
     whites++;
     key.textContent = p;
@@ -76,10 +68,33 @@ function sound() {
   $("sound").ariaLabel = data.muted ? "Enable piano sound" : "Mute piano";
   icons();
 }
+function enableAudio() {
+  if (data.muted || !window.AudioContext) return false;
+  if (!audio || audio.state === "closed") {
+    // Request media playback routing on browsers with an audio session.
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = "playback";
+    } catch {
+      // Older browsers may expose a read-only session.
+    }
+    audio = new AudioContext();
+  }
+  if (audio.state !== "running") audio.resume().catch(() => {});
+  return true;
+}
+// Touch activation may arrive after the scored pointerdown. Resume the
+// queued note without submitting a second answer or altering its timestamp.
+for (const type of ["pointerup", "touchend", "click"]) {
+  document.addEventListener(
+    type,
+    () => {
+      if (audio && audio.state !== "running") enableAudio();
+    },
+    { capture: true, passive: true },
+  );
+}
 function play(number, volume = 1, at, output) {
-  if (data.muted || !window.AudioContext) return;
-  audio ??= new AudioContext();
-  audio.resume();
+  if (!enableAudio()) return;
   const t = at ?? audio.currentTime;
   const bus = output ?? audio.destination;
   if (piano(audio, number, volume, t, bus)) return;
@@ -101,6 +116,7 @@ $("sound").onclick = () => {
   data.muted = !data.muted;
   save();
   sound();
+  if (!data.muted) play(60, 0.65);
 };
 function next() {
   if (lesson?.active) return;
@@ -179,7 +195,7 @@ function render() {
 }
 function show(title, html) {
   lesson?.stop();
-  $("content").innerHTML = "<h2>" + title + "</h2>" + html;
+  $("content").innerHTML = '<h2 id="dialogTitle">' + title + "</h2>" + html;
   dialog.showModal();
 }
 dialog.onclose = () => {
@@ -192,7 +208,15 @@ document.onvisibilitychange = () => {
 $("settings").onclick = () => {
   show(
     "Practice settings",
-    '<label><input type="checkbox" id="labels"> Show piano labels</label><label><input type="checkbox" id="middle"> Same octave for both clefs (C4–B4)</label><p>Applies to screen and letter keys.</p><label>Timing correction (ms) <input type="number" id="offset" min="-300" max="300" step="5"></label><p>Positive values subtract delay from taps. Leave at zero unless you know your setup adds a consistent delay. Reset when switching devices.</p><a href="/piano/credits.txt" target="_blank">Salamander Grand Piano · Alexander Holm</a><p>Free practice: Treble F4–F5 · Bass G2–A3. Ode to Joy: C4–G4</p><p>Use the on-screen piano or letters A–G. Slow or missed notes appear more often.</p>',
+    `<label>Show key names <input type="checkbox" id="labels"></label>
+    <label>Use C4–B4 in both clefs <input type="checkbox" id="middle"></label>
+    <details><summary>Timing correction</summary>
+    <label>Delay (ms) <input type="number" id="offset" min="-300" max="300" step="5"></label>
+    <p>Positive values subtract delay from taps. Use zero unless you know your device’s delay.</p></details>
+    <details><summary>How to play</summary>
+    <p>Tap the piano or press A–G. Use Space for rhythm and Z and X for bass. In Notes, slow or missed notes appear more often.</p>
+    <p>Treble F4–F5 · Bass G2–A3</p>
+    <a href="/piano/credits.txt" target="_blank">Salamander Grand Piano · Alexander Holm</a></details>`,
   );
   $("middle").checked = !!data.middle;
   $("middle").onchange = (e) => {
@@ -277,15 +301,14 @@ await document.fonts.load("88px Bravura");
 reset();
 
 lesson = journey({
+  show,
   data,
   save,
   keys,
   play,
   resume: next,
   unlock() {
-    if (data.muted || !window.AudioContext) return;
-    audio ??= new AudioContext();
-    audio.resume();
+    if (!enableAudio()) return;
     const track = transport(audio);
     return {
       ...track,
