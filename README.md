@@ -4,6 +4,14 @@ Run `npm ci` and `npm run dev -- --port 5178`. Use the on-screen piano or letter
 
 Run `npm test` for note and chord checks. With Playwright Chromium installed, run `npm run smoke` against the running site. BASE_URL overrides the local URL and CHROME selects a Chromium executable.
 
+## Notes
+
+Open the Free practice menu to choose a level. Chapter 1 covers landmarks, spaces, lines and mixed clefs. Chapter 2 introduces notes beyond each staff, middle C in both clefs and up to four ledger lines. Levels take 10 or 20 answers. Aim for 80% to earn a check mark. The fluency rounds report speed without a time limit.
+
+In Settings → Free practice ranges, choose below, on or above the staff independently for each clef. Keep one or more ranges enabled per clef. The ledger limit applies to both. Guided levels keep their own ranges.
+
+Run `node check-notes.mjs` against the running site to play through both chapters and verify saved progress.
+
 ## Deployment
 
 Bev Deploy uses Skaffold, the bevdev1/notes Docker Hub image and the notes Kubernetes namespace. Confirm the Kubernetes context and Docker daemon, then run `skaffold build --push=true --tag VERSION --file-output=/tmp/notes.json && skaffold deploy --build-artifacts=/tmp/notes.json` with a fresh release version. Check `kubectl -n notes rollout status deployment/notes` and run `BASE_URL=https://notes.bevsoft.com npm run smoke`.

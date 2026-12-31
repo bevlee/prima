@@ -974,7 +974,7 @@ th {
     gap: 3px;
   }
 }
-select:is(#steps, #tempo) {
+select:is(#steps, #tempo, #noteLevel) {
   appearance: none;
   padding-right: 19px;
   background: transparent
@@ -982,8 +982,72 @@ select:is(#steps, #tempo) {
     no-repeat right 3px center;
 }
 @media (orientation: landscape) and (max-height: 540px) {
-  select:is(#steps, #tempo) {
+  select:is(#steps, #tempo, #noteLevel) {
     height: 30px;
     padding-block: 2px;
+  }
+}
+.toolbar,
+.noteActions,
+#ranges fieldset {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.toolbar #modes {
+  margin: 0;
+}
+#noteLevel {
+  max-width: 100%;
+  color: var(--purple);
+  font-size: 16px;
+}
+#round {
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+#ranges fieldset {
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+  justify-content: space-between;
+}
+#ranges legend {
+  padding: 0;
+}
+#ranges fieldset label {
+  border: 0;
+  font-size: 13px;
+  gap: 3px;
+  margin: 0;
+  padding: 7px 0;
+  cursor: pointer;
+}
+#depth {
+  background: var(--rail);
+}
+.noteActions {
+  margin-top: 18px;
+}
+@media (max-width: 480px) {
+  .toolbar {
+    gap: 4px;
+  }
+  #noteLevel {
+    font-size: 14px;
+    max-width: 78vw;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  .toolbar {
+    min-width: 0;
+    align-items: center;
+  }
+  #noteLevel {
+    max-width: 100%;
+    font-size: 13px;
   }
 }

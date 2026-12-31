@@ -10,7 +10,15 @@ import {
   Volume2,
   VolumeX,
 } from "lucide";
-import { pitch, pool, choose } from "./trainer";
+import {
+  pitch,
+  pool,
+  choose,
+  defaultRanges,
+  clefs,
+  ledgerPath,
+} from "./trainer";
+import { levels, chapters, question, hint } from "./levels";
 import { journey } from "./journey";
 const $ = (id) => document.getElementById(id);
 const icons = () =>
@@ -30,6 +38,79 @@ const data = JSON.parse(
 );
 const save = () => localStorage.setItem("prima1", JSON.stringify(data));
 let note, start, delay, session, audio;
+const ranges = (data.ranges ??= defaultRanges());
+const best = (data.noteBest ??= {});
+let level = levels[data.noteLevel - 1];
+function menu() {
+  const select = $("noteLevel");
+  select.replaceChildren(new Option("Free practice", 0));
+  let group;
+  levels.forEach(({ title }, index) => {
+    const number = index + 1;
+    if (number === 1 || number === 11) {
+      group = document.createElement("optgroup");
+      const chapter = number === 1 ? 1 : 2;
+      group.label = chapter + " · " + chapters[chapter - 1];
+      select.append(group);
+    }
+    group.append(
+      new Option(
+        number + " · " + title + (best[number] >= 80 ? " ✓" : ""),
+        number,
+      ),
+    );
+  });
+  select.value = data.noteLevel || 0;
+  $("modes").hidden = !!level;
+  $("round").hidden = !level;
+}
+function selectLevel(number) {
+  data.noteLevel = number;
+  level = levels[number - 1];
+  save();
+  menu();
+  reset();
+}
+$("noteLevel").onchange = (e) => {
+  selectLevel(+e.target.value);
+  e.target.blur();
+};
+menu();
+function finish() {
+  const score = Math.round((100 * session.right) / session.count);
+  const pass = score >= 80,
+    number = data.noteLevel;
+  const forward = pass && number < levels.length;
+  const chapter = number <= 10 ? 1 : 2;
+  const completed = levels
+    .slice(chapter === 1 ? 0 : 10, chapter === 1 ? 10 : 24)
+    .every((_, i) => best[i + (chapter === 1 ? 1 : 11)] >= 80);
+  const title = pass
+    ? completed
+      ? "Chapter " + chapter + " complete"
+      : "Level complete"
+    : "Keep practising";
+  note = null;
+  show(
+    title,
+    `<p>${level.title} · ${session.right}/${session.count} correct · ${score}%</p>
+    <p>${$("time").textContent} per note · Best ${best[number]}%${pass ? "" : " · Aim for 80%"}</p>
+    <div class="noteActions">
+    ${forward ? '<button class="primary" id="advance">Next · ' + levels[number].title + "</button>" : ""}
+    <button id="retry" class="${forward ? "" : "primary"}">Try again</button>
+    <button id="free">Free practice</button></div>`,
+  );
+  if (forward)
+    $("advance").onclick = () => {
+      dialog.close();
+      selectLevel(number + 1);
+    };
+  $("retry").onclick = () => dialog.close();
+  $("free").onclick = () => {
+    dialog.close();
+    selectLevel(0);
+  };
+}
 const keys = {};
 let whites = 0;
 for (const p of pitch) {
@@ -122,7 +203,21 @@ function next() {
   if (lesson?.active) return;
   clearTimeout(delay);
   delay = null;
-  note = choose(data.mode, data.stats, note?.name);
+  if (level && session.count === level.length) {
+    if (!dialog.open) finish();
+    return;
+  }
+  const candidates = level?.candidates ?? pool(data.mode, ranges);
+  note = level
+    ? question(level, data.stats, note?.name, session.count, session.seen)
+    : choose(data.mode, data.stats, note?.name, candidates);
+  if (level) $("round").textContent = session.count + 1 + " / " + level.length;
+  $("ledgers").setAttribute("d", ledgerPath(note));
+  const depth = Math.max(...candidates.map((n) => n.depth));
+  $("staff").setAttribute(
+    "viewBox",
+    depth > 2 ? "0 -45 600 320" : "0 0 600 230",
+  );
   const treble = note.clef === "Treble";
   $("clef").textContent = treble ? "\uE050" : "\uE062";
   $("clef").setAttribute("y", treble ? 137 : 93);
@@ -131,7 +226,10 @@ function next() {
   const stem = $("note").querySelector("rect");
   stem.setAttribute("x", up ? 24 : 0);
   stem.setAttribute("y", up ? -79 : 1);
-  $("prompt").textContent = "Play the note";
+  $("prompt").textContent =
+    level && session.count < (level.review.length ? 7 : 3) && !level.challenge
+      ? hint(note)
+      : "Play the note";
   for (const el of [$("note"), $("prompt"), ...Object.values(keys)])
     el.removeAttribute("data-result");
   start = performance.now();
@@ -146,14 +244,14 @@ function update() {
   $("streak").textContent = session.streak;
 }
 function reset() {
-  session = { right: 0, count: 0, ms: 0, streak: 0 };
+  session = { seen: new Set(), right: 0, count: 0, ms: 0, streak: 0 };
   update();
   next();
 }
 function answer(p, stamp, id) {
   if (dialog.open || document.hidden) return;
   if (lesson?.active) return lesson.answer(p, stamp, id);
-  if (!note || delay) return;
+  if (!note || delay || (level && session.count >= level.length)) return;
   const elapsed = performance.now() - start;
   const ok = note.name === p;
   const stat = (data.stats[note.id] ??= { right: 0, count: 0, ms: 0 });
@@ -161,6 +259,16 @@ function answer(p, stamp, id) {
     s.count++;
     s.ms += elapsed;
     s.right += Number(ok);
+  }
+  if (level) {
+    session.seen.add(note.id);
+    if (session.count === level.length) {
+      best[data.noteLevel] = Math.max(
+        best[data.noteLevel] ?? 0,
+        Math.round((100 * session.right) / session.count),
+      );
+      menu();
+    }
   }
   session.streak = ok ? session.streak + 1 : 0;
   $("prompt").textContent = ok
@@ -199,6 +307,9 @@ function show(title, html) {
   dialog.showModal();
 }
 dialog.onclose = () => {
+  if (!lesson?.active && !note) reset();
+  else if (level && session.count === level.length && !delay && !lesson?.active)
+    next();
   start = performance.now();
 };
 document.onvisibilitychange = () => {
@@ -210,14 +321,52 @@ $("settings").onclick = () => {
     "Practice settings",
     `<label>Show key names <input type="checkbox" id="labels"></label>
     <label>Use C4–B4 in both clefs <input type="checkbox" id="middle"></label>
+    <details id="ranges"><summary>Free practice ranges</summary>
+    <p>Choose at least one range per clef. Levels use their own ranges.</p>
+    ${clefs
+      .map(
+        (clef) => `<fieldset><legend>${clef}</legend>
+    ${["below", "staff", "above"].map((region) => `<label><input type="checkbox" data-clef="${clef}" data-region="${region}">${region === "staff" ? "On staff" : region === "above" ? "Above" : "Below"}</label>`).join("")}</fieldset>`,
+      )
+      .join("")}
+    <label>Max ledger lines <select id="depth"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></details>
     <details><summary>Timing correction</summary>
     <label>Delay (ms) <input type="number" id="offset" min="-300" max="300" step="5"></label>
     <p>Positive values subtract delay from taps. Use zero unless you know your device’s delay.</p></details>
     <details><summary>How to play</summary>
     <p>Tap the piano or press A–G. Use Space for rhythm and Z and X for bass. In Notes, slow or missed notes appear more often.</p>
-    <p>Treble F4–F5 · Bass G2–A3</p>
+    <p>Choose a Notes level and score 80% to pass. Line and space hints count from the bottom.</p>
     <a href="/piano/credits.txt" target="_blank">Salamander Grand Piano · Alexander Holm</a></details>`,
   );
+  function changeRange() {
+    save();
+    if (!level) reset();
+  }
+  for (const clef of clefs) {
+    const inputs = [
+      ...$("ranges").querySelectorAll('[data-clef="' + clef + '"]'),
+    ];
+    function sync() {
+      const selected = ranges[clef];
+      const onlyOne = Object.values(selected).filter(Boolean).length === 1;
+      for (const input of inputs) {
+        input.checked = selected[input.dataset.region];
+        input.disabled = input.checked && onlyOne;
+      }
+    }
+    sync();
+    for (const input of inputs)
+      input.onchange = () => {
+        ranges[clef][input.dataset.region] = input.checked;
+        sync();
+        changeRange();
+      };
+  }
+  $("depth").value = ranges.depth;
+  $("depth").onchange = (e) => {
+    ranges.depth = +e.target.value;
+    changeRange();
+  };
   $("middle").checked = !!data.middle;
   $("middle").onchange = (e) => {
     data.middle = e.target.checked;
@@ -251,14 +400,19 @@ $("history").onclick = () => {
   show(
     "Progress",
     "<p>All sessions · " +
-      data.mode +
+      (level ? level.title : data.mode) +
+      " · " +
+      Object.values(best).filter((score) => score >= 80).length +
+      "/24 levels passed" +
       "</p><table><tr><th>Note</th><th>Tries</th><th>Accuracy</th><th>Avg. time</th></tr>" +
-      pool(data.mode)
-        .map(({ id }) => {
+      (level?.candidates ?? pool(data.mode, ranges))
+        .map(({ id, label, clef }) => {
           const s = data.stats[id];
           return (
             "<tr><td>" +
-            id +
+            clef +
+            " " +
+            label +
             "</td><td>" +
             (s?.count || 0) +
             "</td><td>" +
@@ -277,6 +431,7 @@ window.addEventListener("blur", () => {
   if (location.hash === "#chords") lesson?.stop();
 });
 document.onkeydown = (e) => {
+  if (e.target instanceof HTMLSelectElement && !lesson?.active) return;
   if (
     lesson?.bass &&
     !e.repeat &&

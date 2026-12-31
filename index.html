@@ -37,6 +37,8 @@
     <main>
       <div id="journey" hidden></div>
       <div class="toolbar">
+        <select id="noteLevel" aria-label="Notes level"></select>
+        <span id="round" hidden></span>
         <div id="modes" role="group" aria-label="Clef">
           <button data-mode="Treble">Treble</button
           ><button data-mode="Bass">Bass</button
@@ -56,6 +58,7 @@
             stroke-width="1.9"
           />
           <text x="62" id="clef"></text>
+          <path id="ledgers" stroke="currentColor" stroke-width="2.5" />
           <g id="note" fill="currentColor">
             <text>&#xE0A4;</text>
             <rect width="2.8" height="78" />
