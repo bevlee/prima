@@ -1,6 +1,6 @@
 import { lessonControls } from "./controls";
 import { chordJourney } from "./chordJourney";
-import { position, delta, review } from "./timing";
+import { position, delta, review, noteAdvice } from "./timing";
 import { engrave } from "./sheet";
 import { bars, notes, score, fresh, target } from "./ode";
 import { choose, pitch } from "./trainer";
@@ -167,7 +167,7 @@ export function journey({ show, data, save, keys, play, resume, unlock }) {
           ? " The purple dot shows your tap. Left is early, right is late."
           : ""),
       actions: `   ${s !== 7 && s !== 1 ? '<button id="listen">▶ Listen</button><select id="tempo" aria-label="Tempo">' + [48, 60, 72, 84, 96, 108].map((v) => `<option value="${v}" ${v === state.tempo ? "selected" : ""}>${v} BPM</option>`).join("") + "</select>" : ""}
-   ${timed() ? '<button class="primary" id="begin">Start</button>' : ""}
+
 `,
     });
     if (s === 7) {
@@ -180,12 +180,8 @@ export function journey({ show, data, save, keys, play, resume, unlock }) {
         state.tempo = +e.target.value;
         save();
       };
-      $("listen").onclick = () =>
-        run === "listen" ? stop() : (stop(), start("listen"));
+      $("listen").onclick = () => (run ? stop() : start("listen"));
     }
-    if (timed())
-      $("begin").onclick = () =>
-        run === "play" ? stop() : (stop(), start("play"));
     $("tap").hidden = s !== 5;
     $("piano").hidden = s === 5;
     reset();
@@ -204,11 +200,13 @@ export function journey({ show, data, save, keys, play, resume, unlock }) {
         '<div id="timingNow" role="status"></div>',
       );
     since = performance.now();
+    $("tap").disabled = false;
+    if (step === 5) $("tap").textContent = "Tap to start · Space";
     draw(
       step === 5
-        ? `Round ${state.round + 1}/4 · Tap once per note`
+        ? `Round ${state.round + 1}/4 · Four beats to count in`
         : timed()
-          ? "Start after four clicks"
+          ? "Tap any key for a four-beat count-in"
           : "",
     );
   }
@@ -267,7 +265,8 @@ export function journey({ show, data, save, keys, play, resume, unlock }) {
     index = events.length;
     $("sheet").innerHTML =
       `<div class="summary"><b>${advance ? "Round complete!" : pass ? (step === 7 && Object.keys(state.best).length === 8 ? "Journey complete!" : "Step complete!") : "Try once more"}</b>
-   <p>${correct} / ${events.length} correct · ${percent}% ${pass ? "" : "· Aim for 80%"}</p>
+   <p>${correct} / ${events.length} points · ${percent}%${errors ? " · −" + errors + " extra tap" + (errors === 1 ? "" : "s") : ""} ${pass ? "" : "· Aim for 80%"}</p>
+   ${timed() ? "<p class='coach'>" + noteAdvice(events, hits, firstBar(), errors) + "</p>" : ""}
    <button class="primary" id="continue">${advance ? "Next rhythm round" : !pass ? "Try again" : step === 7 ? "Review journey" : "Next · " + stages[step + 1][0]}</button></div>`;
     if (marked) $("sheet").prepend(marked);
     if (timed()) {
@@ -277,11 +276,7 @@ export function journey({ show, data, save, keys, play, resume, unlock }) {
         review(events, hits, firstBar(), data.offset || 0, extras),
       );
     }
-    $("prompt").textContent = timed()
-      ? errors + " extra taps"
-      : step === 7
-        ? "First attempts only"
-        : "";
+    $("prompt").textContent = step === 7 ? "First attempts only" : "";
     if (step === 7 && pass)
       $("continue").insertAdjacentHTML(
         "afterend",
@@ -293,9 +288,15 @@ export function journey({ show, data, save, keys, play, resume, unlock }) {
     };
   }
   function answer(p, stamp = performance.now()) {
-    if (index >= events.length || run === "listen") return;
+    if (
+      index >= events.length ||
+      run === "listen" ||
+      document.hidden ||
+      document.querySelector("dialog").open
+    )
+      return;
     if (timed()) {
-      if (run !== "play") return;
+      if (!run) return start("play");
       const elapsed = stamp - origin - (data.offset || 0);
       const beat = (elapsed * state.tempo) / 60000;
       if (beat < -0.38) return;
@@ -373,16 +374,21 @@ export function journey({ show, data, save, keys, play, resume, unlock }) {
     track = null;
     run = null;
     $("listen").textContent = "▶ Listen";
-    if (timed()) $("begin").textContent = "Start";
+
     if (redraw) reset();
   }
   function start(mode) {
     reset();
     track = unlock();
     run = mode;
+    if (mode === "play" && step === 5) $("tap").focus({ preventScroll: true });
     $("listen").textContent = "Stop";
-    if (timed()) $("begin").textContent = mode === "play" ? "Stop" : "Start";
-    if (mode === "play") $("listen").textContent = "▶ Listen";
+    if (mode === "play") $("prompt").textContent = "Get ready…";
+    if (step === 5) {
+      $("tap").disabled = mode === "listen";
+      $("tap").textContent =
+        mode === "listen" ? "Listening…" : "Wait for the count-in";
+    }
     const period = 60000 / state.tempo;
     const lead = mode === "play" ? 4 : 0;
     origin = (track?.audibleStart() ?? performance.now()) + lead * period;
@@ -429,6 +435,8 @@ export function journey({ show, data, save, keys, play, resume, unlock }) {
           $("timingNow").textContent = "Note " + (cursor + 1) + " · Missed";
         }
         index = ++cursor;
+        if (step === 5 && mode === "play" && !cursor)
+          $("tap").textContent = "Tap once per note · Space";
 
         draw(mode === "listen" ? "Listening · " + events[index].name : "");
       }
@@ -447,7 +455,11 @@ export function journey({ show, data, save, keys, play, resume, unlock }) {
       active &&
       step === 5 &&
       e.code === "Space" &&
-      run === "play" &&
+      run !== "listen" &&
+      index < events.length &&
+      (e.target === document.body ||
+        e.target === document ||
+        e.target === $("tap")) &&
       !document.querySelector("dialog").open
     ) {
       e.preventDefault();

@@ -3,7 +3,7 @@ import {
   lessons,
   noteNumber,
   label,
-  average,
+  chordAdvice,
   gesture,
   same,
   windowMs,
@@ -114,7 +114,7 @@ export function chordJourney({ show, data, save, keys, play, unlock }) {
           : " Choose the notes in any order, then press Check."),
       mode: `<div class="chordModes"><button aria-pressed="${!mode}">One by one</button><button aria-pressed="${mode}">Together</button></div>`,
       actions: `<button id="listen">▶ Listen</button>
-   ${timed() ? `<select id="tempo" aria-label="Tempo">${[48, 60, 72, 84, 96].map((v) => `<option value="${v}" ${state.tempo === v ? "selected" : ""}>${v} BPM</option>`).join("")}</select><button id="begin" class="primary">Start</button>` : ""}
+   ${timed() ? `<select id="tempo" aria-label="Tempo">${[48, 60, 72, 84, 96].map((v) => `<option value="${v}" ${state.tempo === v ? "selected" : ""}>${v} BPM</option>`).join("")}</select>` : ""}
    ${mode && supportsFive() ? '<button id="range" aria-label="Five white keys" aria-pressed="' + !!state.five + '">5 keys</button>' : ""}
 `,
     });
@@ -148,10 +148,9 @@ export function chordJourney({ show, data, save, keys, play, unlock }) {
         state.tempo = +e.target.value;
         load(s);
       };
-      $("begin").onclick = () => (running ? load(s) : start());
     }
     $("listen").onclick = () => {
-      if (running) return;
+      if (running) return load(s);
       const notes = current() || shapes[0];
       for (const n of notes) play(noteNumber(n), 0.75);
     };
@@ -201,13 +200,13 @@ export function chordJourney({ show, data, save, keys, play, unlock }) {
     mark(step < 4 ? 0 : index, step < 4 ? [] : results);
     paint(
       timed()
-        ? "Start for a four-beat count-in"
+        ? "Tap any key for a four-beat count-in"
         : step === 0 && index === 0
           ? "Start with C and E. They share one stem."
           : together
             ? "Play " +
               current().length +
-              (current().length === 1 ? " note" : " notes within 180 ms")
+              (current().length === 1 ? " note" : " notes together")
             : "Select " + current().length + " · Check to hear the stack",
     );
   }
@@ -257,6 +256,7 @@ export function chordJourney({ show, data, save, keys, play, unlock }) {
         valid,
         correct,
         spread,
+        overlap: group?.overlap,
         offset,
         latency: !timed() && correct ? Math.round(time - started) : null,
       };
@@ -270,9 +270,9 @@ export function chordJourney({ show, data, save, keys, play, unlock }) {
       : !valid
         ? !group.overlap
           ? "Keep the first key down until the others land"
-          : ms(spread) + " apart · Try closer"
+          : "Press the keys closer together"
         : spread != null
-          ? ms(spread) + " apart"
+          ? "Together · " + names(shape)
           : "Correct · " + names(shape);
     mark(step < 4 ? 0 : index, step < 4 ? [valid] : results);
     if (valid && together && !timed()) auto = setTimeout(advance, 480);
@@ -289,7 +289,7 @@ export function chordJourney({ show, data, save, keys, play, unlock }) {
       : index;
     if (i < 0 || (records[i] && timed())) {
       extra++;
-      paint("Extra attack · keep going");
+      paint("Extra press · keep going");
       return;
     }
     grade(
@@ -300,12 +300,8 @@ export function chordJourney({ show, data, save, keys, play, unlock }) {
     );
   }
   function answer(n, stamp = performance.now(), id) {
-    if (
-      index >= shapes.length ||
-      (!timed() && results[index]) ||
-      (timed() && !running)
-    )
-      return;
+    if (index >= shapes.length || (!timed() && results[index])) return;
+    if (timed() && !running) return start();
     if (timed() && stamp - origin - (data.offset || 0) < -0.38 * period) return;
     play(noteNumber(n), 0.78);
     if (!together) {
@@ -340,8 +336,8 @@ export function chordJourney({ show, data, save, keys, play, unlock }) {
     cancel();
     present();
     running = true;
-    $("listen").disabled = true;
-    $("begin").textContent = "Stop";
+    $("prompt").textContent = "Get ready…";
+    $("listen").textContent = "Stop";
     track = unlock();
     period = 60000 / state.tempo;
     origin = (track?.audibleStart() ?? performance.now()) + 4 * period;
@@ -398,16 +394,8 @@ export function chordJourney({ show, data, save, keys, play, unlock }) {
         : "build";
     const stats = (state.best[step] ??= {});
     stats[mode] = Math.max(score, stats[mode] ?? 0);
-    const measured = records.filter(Boolean);
-    const mean = (key) =>
-      average(
-        measured.filter((r) => r[key] != null).map((r) => Math.abs(r[key])),
-      );
-    stats.last = {
-      latency: mean("latency"),
-      spread: mean("spread"),
-      offset: mean("offset"),
-    };
+    const advice = chordAdvice(shapes, records, extra, timed(), together);
+    stats.last = { advice, score };
     save();
     if (score >= 80)
       $("steps").selectedOptions[0].textContent =
@@ -418,24 +406,31 @@ export function chordJourney({ show, data, save, keys, play, unlock }) {
       $("bassPads").hidden =
         true;
     $("listen").disabled = true;
-    if (timed()) $("begin").hidden = true;
+
     $("prompt").textContent = "";
     $("sheet").innerHTML =
       `<div class="summary"><b>${score >= 80 ? "Lesson complete" : "Try once more"}</b>
-   <p>${score}% · ${measured.filter((r) => r.correct).length}/${shapes.length} correct shapes${extra ? " · " + extra + " extra" : ""}</p>
+   <p>${score}% · ${count}/${shapes.length} correct on the first try${extra ? " · −" + extra + " extra" : ""}</p>
+   <p class="coach">${advice}</p>
    <button class="primary" id="continue">${score < 80 ? "Try again" : step === 7 ? "Back to pairs" : "Next · " + lessons[step + 1][0]}</button></div>
-   <div class="timing"><table>
-   ${!timed() ? `<tr><td>First response</td><td>${ms(mean("latency"))}</td></tr>` : ""}
-   ${together ? `<tr><td>Mean spread</td><td>${ms(mean("spread"))}</td></tr>` : ""}
-   ${timed() ? `<tr><td>Mean beat error</td><td>${ms(mean("offset"))}</td></tr>` : ""}
-   </table><details><summary>Review each shape</summary><table><tr><th>Notes</th><th>Shape</th><th>Spread</th><th>${timed() ? "Beat" : "Response"}</th></tr>${shapes
+   <div class="timing"><details><summary>Review each chord</summary>
+   <table><tr><th>Notes</th><th>First try</th>${together ? "<th>Key gap</th>" : ""}<th>${timed() ? "Beat" : "Time"}</th></tr>${shapes
      .map((shape, i) => {
        const r = records[i];
-       return `<tr><td>${names(shape)}</td><td>${!r ? "Missed" : !r.correct ? "Retry" : r.valid ? "✓" : "Split"}</td><td>${ms(r?.spread)}</td><td>${timed() && r ? delta(r.offset) : ms(r?.latency)}</td></tr>`;
+       const result = !r
+         ? "Missed"
+         : !r.correct
+           ? "Wrong keys"
+           : r.valid
+             ? "✓"
+             : !r.overlap
+               ? "Released early"
+               : "Too far apart";
+       return `<tr><td>${names(shape)}</td><td>${result}</td>${together ? "<td>" + ms(r?.spread) + "</td>" : ""}<td>${timed() && r ? delta(r.offset) : ms(r?.latency)}</td></tr>`;
      })
-     .join(
-       "",
-     )}</table><p>First attempts only. ${together ? "Notes must overlap within 180 ms." : "Timing and overlap are ungraded."}</p></details></div>`;
+     .join("")}</table>
+   ${together ? "<p>Key gap measures the time from the first key down to the last. Hold all keys together and press them within " + windowMs + " ms.</p>" : ""}
+   <p>${timed() ? "Beat timing uses your first key press and is approximate." : "Time shows how long you took. It doesn’t affect your score."}</p></details></div>`;
     $("continue").onclick = () =>
       load(score < 80 ? step : (step + 1) % lessons.length);
   }
@@ -458,7 +453,9 @@ export function chordJourney({ show, data, save, keys, play, unlock }) {
       if (running) load(step);
       else if (current() && !results[index]) {
         clear();
-        paint("Ready to resume");
+        paint(
+          timed() ? "Tap any key for a four-beat count-in" : "Ready to resume",
+        );
         started = performance.now();
       }
     },
@@ -466,8 +463,16 @@ export function chordJourney({ show, data, save, keys, play, unlock }) {
       const last = state.best[step]?.last;
       show(
         "Chord progress",
-        `<table><tr><th>Lesson</th><th>Build</th><th>Play</th><th>Mixed</th></tr>${lessons.map(([t], i) => `<tr><td>${t}</td>${["build", "together", "mixed"].map((m) => `<td>${state.best[i]?.[m] != null ? state.best[i][m] + "%" : "—"}</td>`).join("")}</tr>`).join("")}</table>${last ? `<p>Last round · ${lessons[step][0]}<br>Response ${ms(last.latency)} · Spread ${ms(last.spread)} · Beat error ${ms(last.offset)}</p>` : ""}`,
+        `<table><tr><th>Lesson</th><th>Build</th><th>Play</th><th>Mixed</th></tr>${lessons.map(([t], i) => `<tr><td>${t}</td>${["build", "together", "mixed"].map((m) => `<td>${state.best[i]?.[m] != null ? state.best[i][m] + "%" : "—"}</td>`).join("")}</tr>`).join("")}</table>${last?.advice ? '<p id="lastAdvice"></p>' : ""}`,
       );
+      if (last?.advice)
+        $("lastAdvice").textContent =
+          "Last round · " +
+          lessons[step][0] +
+          " · " +
+          last.score +
+          "% — " +
+          last.advice;
     },
   };
 }

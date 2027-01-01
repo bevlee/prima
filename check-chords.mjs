@@ -38,7 +38,7 @@ try {
     touchPoints: [],
   });
   await page.waitForTimeout(240);
-  assert.match(await page.innerText("#prompt"), /apart/);
+  assert.match(await page.innerText("#prompt"), /Together/);
   await page.click("#again");
   await page.keyboard.type("ce");
   await page.waitForTimeout(220);
@@ -48,7 +48,7 @@ try {
   await page.keyboard.up("c");
   await page.keyboard.up("e");
   await page.waitForTimeout(230);
-  assert.match(await page.innerText("#prompt"), /apart/);
+  assert.match(await page.innerText("#prompt"), /Together/);
   await page.selectOption("#steps", "0");
   await page.clock.install();
   await page.clock.pauseAt(new Date(Date.now() + 1200));
@@ -62,7 +62,7 @@ try {
       ),
     );
     if (i === 6) {
-      await click("#begin");
+      await click('#piano [aria-label="C"]');
       await page.clock.runFor(4000);
     }
     for (const shape of lessons[i][1]) {
@@ -92,8 +92,7 @@ try {
     }
     await page.clock.runFor(50);
     assert.match(await page.innerText(".summary"), /100%/);
-    if (i === 6)
-      assert.match(await page.innerText(".timing"), /Mean beat error\s*0 ms/);
+    if (i === 6) assert.match(await page.innerText(".coach"), /same pulse/);
     if (i < 7) await click("#continue");
   }
   await page.reload();

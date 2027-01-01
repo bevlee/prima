@@ -27,6 +27,11 @@ try {
   await page.selectOption("#tempo", "60");
   // Web Audio and native input timestamps do not follow Playwright's virtual clock.
   await page.click("#sound");
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press("Space");
+  assert.match(await page.innerText("#prompt"), /Count in/);
+  await page.click("#listen");
+  assert.match(await page.innerText("#tap"), /Tap to start/);
   await page.clock.install();
   await page.clock.pauseAt(new Date(Date.now() + 1500));
   for (const lines of [
@@ -43,7 +48,13 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
-    await page.evaluate(() => document.querySelector("#begin").click());
+    await page.evaluate(
+      (i) =>
+        document
+          .querySelector(i === 5 ? "#tap" : '#piano [aria-label="E"]')
+          .click(),
+      i,
+    );
     await page.clock.runFor(4000);
     for (const event of score(lines)) {
       await page.evaluate(
@@ -74,7 +85,8 @@ try {
         return [...document.querySelectorAll(".tapDot")].map((dot, j) => {
           const target = ticks[j].getBBox();
           return [
-            Math.sign(Math.round((+dot.getAttribute("cx") - target.x)*100)) || 0,
+            Math.sign(Math.round((+dot.getAttribute("cx") - target.x) * 100)) ||
+              0,
             +dot.getAttribute("cy") - target.y - target.height / 2,
           ];
         });

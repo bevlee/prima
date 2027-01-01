@@ -20,13 +20,13 @@ Bev Deploy uses Skaffold, the bevdev1/notes Docker Hub image and the notes Kuber
 
 Open `/#ode` or choose Ode to Joy in the navigation bar. The beginner arrangement uses the opening eight bars of the Joy theme from Beethoven’s Symphony No. 9, Op. 125, IV ([Schott, London, 1867, full score](https://imslp.org/wiki/Symphony_No.9,_Op.125_(Beethoven,_Ludwig_van))), transposed to C major with simple piano accompaniment.
 
-Play with A–G or the on-screen piano. Use Space or tap for rhythm. Practise bar 1, the dotted rhythm in bar 4, bars 3–4 and finally bars 1–4 before the eight-bar performance. Listen previews the part at the selected tempo. Start gives four beats before scoring. Each step passes at 80% on first attempts, with an extra tap costing one point in timed steps. The step menu allows free navigation. Best passing scores, current step and tempo are saved in this browser. Only the isolated recognition drill updates individual note statistics.
+Play with A–G or the on-screen piano. Use Space or tap for rhythm. Practise bar 1, the dotted rhythm in bar 4, bars 3–4 and finally bars 1–4 before the eight-bar performance. Listen previews the part at the selected tempo. Tap the rhythm pad, press Space, or play a piano key in Perform to start a four-beat count-in. The starting press is unscored. Listen changes to Stop while playing. Each step passes at 80% on first attempts, with an extra tap costing one point in timed steps. The step menu allows free navigation. Best passing scores, current step and tempo are saved in this browser. Only the isolated recognition drill updates individual note statistics.
 
 Run `node check-ode.mjs` with the dev server on port 5178 (or set BASE_URL) for the eight-step Playwright check.
 
 ### Timing and piano
 
-Run `node check-audio.mjs` against the dev server to check sampled piano playback and the Web Audio metronome. Timed stages compare input event timestamps with estimated audible note starts. The matching window is at most 0.38 beats on each side, shortened at close notes. Passing scores measure accepted starts. The review shows signed timing and mean absolute error separately, excluding missed notes. No note lengths are graded.
+Run `node check-audio.mjs` against the dev server to check sampled piano playback and the Web Audio metronome. Timed stages compare input event timestamps with estimated audible note starts. The matching window is at most 0.38 beats on each side, shortened at close notes. Passing scores measure accepted starts. The round summary suggests one thing to practise. Open the review for early or late timing on each note. A timing trend requires at least three inputs and two thirds of matched inputs more than 80 ms off in that direction. This coaching threshold does not change scoring. No note lengths are graded.
 
 Device and Bluetooth delays may vary. Settings lets you subtract a known residual delay in milliseconds and optionally place screen and computer keys in C4–B4 across clefs. Both clefs use [Salamander Grand Piano V3](public/piano/credits.txt) by Alexander Holm, CC BY 3.0. A synthesized fallback covers samples still loading.
 
@@ -34,7 +34,7 @@ Device and Bluetooth delays may vary. Settings lets you subtract a known residua
 
 Open `/#chords` or choose Chords in the navigation bar. Eight lessons introduce stacked thirds and fifths, triads, chord changes, a two-bar harmonisation of Ode to Joy, timed playing and alternating bass attacks. The last exercise adds C3 and G2 pads (Z and X).
 
-One by one lets you toggle pitches in any order and check the selection. Together groups attacks within 180 ms of the first press and requires all notes to overlap. Untimed correct gestures advance automatically. In the timed lesson the first press is graded against the beat, independently of the spread between presses. The device timing correction applies to the beat measurement. Results use first attempts. Build, simultaneous and mixed-mode best scores are stored separately in the browser.
+One by one lets you toggle pitches in any order and check the selection. Together groups attacks within 180 ms of the first press and requires all notes to overlap. Untimed correct gestures advance automatically. In the timed lesson, tap any piano key for an unscored four-beat count-in. The first press of each chord is graded against the beat, independently of the spread between presses. The device timing correction applies to the beat measurement. Results use first attempts. Build, simultaneous and mixed-mode best scores are stored separately in the browser.
 
 Run `node check-chords.mjs` with the same server settings as the other browser checks. This exercises touch, computer keys, the timed phrase and progress persistence.
 

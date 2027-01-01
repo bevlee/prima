@@ -1,3 +1,4 @@
+import { beatAdvice } from "./timing.js";
 import { pitch } from "./trainer.js";
 export const windowMs = 180;
 const pairs = ["CE", "DF", "EG", "CG"];
@@ -64,8 +65,35 @@ export function gesture(presses) {
     valid: overlap && spread <= windowMs,
   };
 }
-export function average(values) {
-  return values.length
-    ? Math.round(values.reduce((a, b) => a + b, 0) / values.length)
-    : null;
+export function chordAdvice(shapes, records, extra, timed, together) {
+  const i = shapes.findIndex((_, i) => !records[i]?.valid);
+  if (i >= 0) {
+    const r = records[i];
+    const notes = [...shapes[i]].map(label).join(" + ");
+    if (!r)
+      return i === 0
+        ? "Count four clicks, then play " + notes + " on the next beat."
+        : "Get ready for " +
+            notes +
+            " on beat " +
+            ((i % 4) + 1) +
+            " of bar " +
+            (1 + Math.floor(i / 4)) +
+            ".";
+    if (!r.correct)
+      return "Try " + notes + " again. Check each key before you press.";
+    return (
+      notes +
+      " · " +
+      (!r.overlap
+        ? "Hold the first key until the others are down."
+        : "Lower your fingers together in one motion.")
+    );
+  }
+  if (extra)
+    return "Play once per beat. Lift your fingers together before the next beat.";
+  if (timed) return beatAdvice(records.map((r) => r.offset));
+  return together
+    ? "You played the notes together. Keep that shape as you move."
+    : "You found every note. Try playing them together.";
 }

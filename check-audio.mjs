@@ -37,7 +37,7 @@ try {
   await page.selectOption("#steps", "5");
   await page.selectOption("#tempo", "108");
   await page.evaluate(() => (sounds.length = 0));
-  await page.click("#begin");
+  await page.click("#tap");
   const list = await page.evaluate(() => sounds.filter((_, i) => i % 3 === 0));
   assert.equal(list.length, 8);
   list.forEach(({ t }, i) =>
