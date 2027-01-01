@@ -36,7 +36,7 @@ Run `node check-ode.mjs` with the dev server on port 5178 (or set BASE_URL) for 
 
 Run `node check-audio.mjs` against the dev server to check sampled piano playback and the Web Audio metronome. Timed stages compare input event timestamps with estimated audible note starts. The matching window is at most 0.38 beats on each side, shortened at close notes. Passing scores measure accepted starts. The round summary suggests one thing to practise. Open the review for early or late timing on each note. A timing trend requires at least three inputs and two thirds of matched inputs more than 80 ms off in that direction. This coaching threshold does not change scoring. No note lengths are graded.
 
-Device and Bluetooth delays may vary. Settings lets you subtract a known residual delay in milliseconds and optionally place screen and computer keys in C4–B4 across clefs. Both clefs use [Salamander Grand Piano V3](public/piano/credits.txt) by Alexander Holm, CC BY 3.0. A synthesized fallback covers samples still loading.
+Device and Bluetooth delays may vary. Settings lets you subtract a known residual delay in milliseconds and optionally place screen and computer keys in C4–B4 across clefs. Both clefs use [Salamander Grand Piano V3](public/piano/credits.txt) by Alexander Holm, CC BY 3.0. The velocity 12 samples ring for up to 3.8 seconds with a slightly earlier fade in the low bass. A synthesized fallback covers samples still loading.
 
 ### Play together
 

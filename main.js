@@ -187,17 +187,17 @@ function play(number, volume = 1, at, output) {
   const t = at ?? audio.currentTime;
   const bus = output ?? audio.destination;
   if (piano(audio, number, volume, t, bus)) return;
-  [0.19, 0.088, 0.042, 0.018, 0.009].forEach((amp, i) => {
+  [0.16, 0.09, 0.052, 0.026, 0.015, 0.009].forEach((amp, i) => {
     const osc = audio.createOscillator(),
       gain = audio.createGain();
     osc.frequency.value =
       440 * 2 ** ((number - 69) / 12) * (i + 1) * (1 + i * i * 0.00012);
     gain.gain.setValueAtTime(0, t);
     gain.gain.linearRampToValueAtTime(amp * volume, t + 0.006);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.5 / (1 + i * 0.45));
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 3.2 / (1 + i * 0.4));
     osc.connect(gain).connect(bus);
     osc.start(t);
-    osc.stop(t + 1.6);
+    osc.stop(t + 3.3);
   });
 }
 $("sound").onclick = () => {

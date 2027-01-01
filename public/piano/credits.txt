@@ -1,5 +1,5 @@
 Salamander Grand Piano V3 by Alexander Holm
 https://archive.org/details/SalamanderGrandPianoV3
 Creative Commons Attribution 3.0 https://creativecommons.org/licenses/by/3.0/
-Velocity 8 samples from @audio-samples/piano-mp3-velocity8 1.0.5.
-Trimmed leading silence, shortened, faded and re-encoded for Prima.
+Velocity 12 samples from @audio-samples/piano-mp3-velocity12 1.0.5.
+Trimmed leading silence, adjusted levels, shortened, faded and re-encoded for Prima.

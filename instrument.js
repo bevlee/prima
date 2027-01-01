@@ -25,10 +25,10 @@ export function piano(audio, number, volume, t, bus) {
   source.playbackRate.value = 2 ** ((number - key) / 12);
   const gain = audio.createGain();
   gain.gain.setValueAtTime(volume, t);
-  gain.gain.setTargetAtTime(0, t + 0.43, 0.21);
+  gain.gain.setTargetAtTime(0, t + (number < 48 ? 0.85 : 1.1), 0.45);
   source.connect(gain).connect(bus);
   source.start(t);
-  source.stop(t + 2);
+  source.stop(t + 3.8);
   return true;
 }
 

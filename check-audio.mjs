@@ -12,6 +12,7 @@ try {
       Type.prototype.start = function (t, ...args) {
         sounds.push({
           sample: !!this.buffer,
+          duration: this.buffer?.duration,
           t,
           rate: this.playbackRate?.value,
         });
@@ -32,6 +33,10 @@ try {
   assert.deepEqual(
     await page.evaluate(() => sounds.map((s) => s.sample && s.rate)),
     [1, 1],
+  );
+  assert.ok(
+    await page.evaluate(() => sounds.every((s) => s.duration >= 3.5)),
+    "The piano samples should cover the longer release",
   );
   await page.click("#switch");
   await page.selectOption("#steps", "5");
