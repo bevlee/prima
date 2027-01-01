@@ -300,7 +300,7 @@ section {
   margin: 6px auto;
   flex-wrap: wrap;
 }
-#chordInfo span {
+#chordInfo > span {
   margin-right: 6px;
 }
 #chordInfo strong {
@@ -1027,6 +1027,7 @@ select:is(#steps, #tempo, #noteLevel) {
   padding: 7px 0;
   cursor: pointer;
 }
+#naming,
 #depth {
   background: var(--rail);
 }
@@ -1279,5 +1280,23 @@ select:is(#steps, #tempo, #noteLevel) {
   }
   .drumming #drumStatus {
     padding-bottom: 0;
+  }
+}
+#piano[data-naming="both"] button:not(.black) {
+  white-space: pre-line;
+  line-height: 1.1;
+  font-size: clamp(12px, 3.6vw, 16px);
+  padding-inline: 0;
+}
+#chordInfo strong.filled {
+  padding-inline: 5px;
+}
+[data-pitch] {
+  white-space: nowrap;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #piano[data-naming="both"] button:not(.black) {
+    font-size: 12px;
+    padding-bottom: 9px;
   }
 }

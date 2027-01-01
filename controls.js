@@ -1,3 +1,4 @@
+import { pitchMarkup } from "./noteNames";
 // Shared lesson header. Keep the score and input visible while playing.
 export function lessonControls({
   show,
@@ -21,6 +22,6 @@ export function lessonControls({
   root.querySelector("select").onchange = (e) => load(+e.target.value);
   root.querySelector("#again").onclick = () => load(step);
   root.querySelector("#help").onclick = () => {
-    show(lessons[step][0], "<p>" + tip + "</p>");
+    show(lessons[step][0], "<p>" + pitchMarkup(tip) + "</p>");
   };
 }

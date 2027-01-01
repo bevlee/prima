@@ -1,3 +1,4 @@
+import { pitchMarkup } from "./noteNames.js";
 const types = { 1: "Quarter", 1.5: "Dotted quarter", 0.5: "Eighth", 2: "Half" };
 export function position(e, first) {
   return (
@@ -48,7 +49,7 @@ export function review(events, hits, first, offset, extras = []) {
 
       const hit = hits[i];
 
-      return `<tr><td>${position(e, first)}<br>${e.name} · ${type}</td><td>${hit ? delta(hit.ms) + (hit.wrong ? " · played " + hit.wrong : "") : "Missed"}</td></tr>`;
+      return `<tr><td>${position(e, first)}<br>${pitchMarkup(e.name)} · ${type}</td><td>${hit ? delta(hit.ms) + (hit.wrong ? " · played " + pitchMarkup(hit.wrong) : "") : "Missed"}</td></tr>`;
     })
     .join("");
   return `<div class="timing"><details><summary>Review each note</summary><table>${rows}</table>${extras.length ? "<p>Extra taps relative to the nearest note<br>" + extras.join("<br>") + "</p>" : ""}<p>Times are estimates from the start of each note. Device correction ${offset} ms.</p></details></div>`;

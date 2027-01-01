@@ -1,3 +1,4 @@
+import { noteName, pitchMarkup } from "./noteNames";
 import { drumJourney } from "./drumJourney";
 import { lessonControls } from "./controls";
 import { chordJourney } from "./chordJourney";
@@ -42,7 +43,7 @@ const chords = [
   [48, 55, 64],
   [43, 55, 59],
 ];
-function notation(events, index, results, labels) {
+function notation(events, index, results, labels, mode) {
   const bar = events[index].bar;
   const first = bar - (bar % 2);
   const single = events.length === 1;
@@ -71,7 +72,7 @@ function notation(events, index, results, labels) {
    <rect x="19.4" y="-62" width="2.3" height="62"/>
    ${e.length === 1.5 ? '<circle cx="30" cy="-9" r="3.6"/>' : ""}
    ${e.length === 0.5 ? '<text x="19.5" y="-62">&#xE240;</text>' : ""}
-   ${labels ? `<text x="10" y="${161 - y}" text-anchor="middle" style="font:800 20px sans-serif">${e.name}</text>` : ""}
+   ${labels ? `<text x="10" y="${161 - y}" text-anchor="middle" data-pitch="${e.name}" style="font:800 20px sans-serif">${noteName(e.name, mode)}</text>` : ""}
    </g>`;
     })
     .join("");
@@ -233,20 +234,23 @@ export function journey({ show, data, save, keys, play, resume, unlock }) {
         step === 1 ? 0 : index,
         results.slice(step === 1 ? index : 0),
         step === 0,
+        data.naming,
       );
     if (timed() && run === "play") {
       $("prompt").textContent =
         position(e, firstBar()) + " · " + (index + 1) + " / " + events.length;
-      if (message) $("timingNow").textContent = message;
+      if (message)
+        $("timingNow").innerHTML = "<span>" + pitchMarkup(message) + "</span>";
       return;
     }
-    $("prompt").textContent =
+    const instruction =
       message ||
       (step === 0
         ? "Play " + e.name
         : step === 1
           ? `Note ${index + 1} of 10`
           : `Bar ${e.bar + 1 + (step === 3 ? 4 : step === 5 ? rounds[state.round][0] : 0)} · Note ${index + 1} of ${events.length}`);
+    $("prompt").innerHTML = "<span>" + pitchMarkup(instruction) + "</span>";
   }
   function finish() {
     stop(false);
@@ -276,7 +280,7 @@ export function journey({ show, data, save, keys, play, resume, unlock }) {
     $("sheet").innerHTML =
       `<div class="summary"><b>${advance ? "Round complete!" : pass ? (step === 7 && Object.keys(state.best).length === 8 ? "Journey complete!" : "Step complete!") : "Try once more"}</b>
    <p>${correct} / ${events.length} points · ${percent}%${errors ? " · −" + errors + " extra tap" + (errors === 1 ? "" : "s") : ""} ${pass ? "" : "· Aim for 80%"}</p>
-   ${timed() ? "<p class='coach'>" + noteAdvice(events, hits, firstBar(), errors) + "</p>" : ""}
+   ${timed() ? "<p class='coach'>" + pitchMarkup(noteAdvice(events, hits, firstBar(), errors)) + "</p>" : ""}
    <button class="primary" id="continue">${advance ? "Next rhythm round" : !pass ? "Try again" : step === 7 ? "Review journey" : "Next · " + stages[step + 1][0]}</button></div>`;
     if (marked) $("sheet").prepend(marked);
     if (timed()) {

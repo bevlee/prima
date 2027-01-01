@@ -1,3 +1,9 @@
+import {
+  noteName,
+  musicalText,
+  pitchMarkup,
+  setDisplayMode,
+} from "./noteNames";
 import { piano, transport, knock, drum } from "./instrument";
 import "@fontsource-variable/manrope";
 import "@vexflow-fonts/bravura/index.css";
@@ -37,6 +43,9 @@ const data = JSON.parse(
   localStorage.getItem("prima1") || '{"mode":"Treble","stats":{}}',
 );
 const save = () => localStorage.setItem("prima1", JSON.stringify(data));
+data.naming ??= "letters";
+setDisplayMode(data.naming);
+const display = (text) => musicalText(text, data.naming);
 let note, start, delay, session, audio;
 const ranges = (data.ranges ??= defaultRanges());
 const best = (data.noteBest ??= {});
@@ -55,7 +64,7 @@ function menu() {
     }
     group.append(
       new Option(
-        number + " · " + title + (best[number] >= 80 ? " ✓" : ""),
+        number + " · " + display(title) + (best[number] >= 80 ? " ✓" : ""),
         number,
       ),
     );
@@ -93,10 +102,10 @@ function finish() {
   note = null;
   show(
     title,
-    `<p>${level.title} · ${session.right}/${session.count} correct · ${score}%</p>
+    `<p>${display(level.title)} · ${session.right}/${session.count} correct · ${score}%</p>
     <p>${$("time").textContent} per note · Best ${best[number]}%${pass ? "" : " · Aim for 80%"}</p>
     <div class="noteActions">
-    ${forward ? '<button class="primary" id="advance">Next · ' + levels[number].title + "</button>" : ""}
+    ${forward ? '<button class="primary" id="advance">Next · ' + display(levels[number].title) + "</button>" : ""}
     <button id="retry" class="${forward ? "" : "primary"}">Try again</button>
     <button id="free">Free practice</button></div>`,
   );
@@ -116,13 +125,12 @@ let whites = 0;
 for (const p of pitch) {
   const key = document.createElement("button");
   keys[p] = key;
-  key.ariaLabel = p;
+
   if (p.includes("♯")) {
     key.className = "black";
     key.style.setProperty("--after", whites);
   } else {
     whites++;
-    key.textContent = p;
   }
   bindKey(key, p);
   $("piano").append(key);
@@ -226,9 +234,9 @@ function next() {
   const stem = $("note").querySelector("rect");
   stem.setAttribute("x", up ? 24 : 0);
   stem.setAttribute("y", up ? -79 : 1);
-  $("prompt").textContent =
+  $("prompt").innerHTML =
     level && session.count < (level.review.length ? 7 : 3) && !level.challenge
-      ? hint(note)
+      ? "<span>" + pitchMarkup(hint(note)) + "</span>"
       : "Play the note";
   for (const el of [$("note"), $("prompt"), ...Object.values(keys)])
     el.removeAttribute("data-result");
@@ -271,9 +279,12 @@ function answer(p, stamp, id) {
     }
   }
   session.streak = ok ? session.streak + 1 : 0;
-  $("prompt").textContent = ok
-    ? "Correct · " + p
-    : "You played " + p + " · Answer: " + note.name;
+  $("prompt").innerHTML =
+    "<span>" +
+    pitchMarkup(
+      ok ? "Correct · " + p : "You played " + p + " · Answer: " + note.name,
+    ) +
+    "</span>";
   for (const el of [$("note"), $("prompt"), keys[p]])
     el.dataset.result = ok ? "good" : "bad";
   keys[note.name].dataset.result = "good";
@@ -286,7 +297,30 @@ function answer(p, stamp, id) {
       : note.number + pitch.indexOf(p) - pitch.indexOf(note.name),
   );
 }
+function renderNames() {
+  const both = data.naming === "both";
+  if ($("piano").classList.contains("five"))
+    $("piano").ariaLabel = display("Piano from C to G");
+  $("piano").dataset.naming = data.naming;
+  for (const [p, key] of Object.entries(keys)) {
+    key.ariaLabel = noteName(p, data.naming);
+    if (!key.classList.contains("black")) {
+      key.textContent = both
+        ? p + "\n" + noteName(p, "solfege")
+        : key.ariaLabel;
+    }
+  }
+  for (const button of $("bassPads").children) {
+    button.textContent = display(
+      button.dataset.bass === "c" ? "C3 · Z" : "G2 · X",
+    );
+  }
+  $("middleText")?.replaceChildren(
+    "Use " + display("C4") + "–" + display("B4") + " in both clefs",
+  );
+}
 function render() {
+  renderNames();
   for (const b of $("modes").children) {
     b.setAttribute("aria-pressed", b.dataset.mode === data.mode);
     b.onclick = () => {
@@ -320,7 +354,12 @@ $("settings").onclick = () => {
   show(
     "Practice settings",
     `<label>Show key names <input type="checkbox" id="labels"></label>
-    <label>Use C4–B4 in both clefs <input type="checkbox" id="middle"></label>
+    <label>Note names <select id="naming">
+      <option value="letters">Letters (A–G)</option>
+      <option value="solfege">Do–Re–Mi</option>
+      <option value="both">Both</option>
+    </select></label>
+    <label><span id="middleText"></span> <input type="checkbox" id="middle"></label>
     <details id="ranges"><summary>Free practice ranges</summary>
     <p>Choose at least one range per clef. Levels use their own ranges.</p>
     ${clefs
@@ -378,6 +417,15 @@ $("settings").onclick = () => {
     e.target.value = data.offset;
     save();
   };
+  $("naming").value = data.naming;
+  $("naming").onchange = (e) => {
+    data.naming = e.target.value;
+    save();
+    setDisplayMode(data.naming);
+    renderNames();
+    menu();
+  };
+  renderNames();
   $("labels").checked = !data.hide;
   $("labels").onchange = (e) => {
     data.hide = !e.target.checked;
@@ -400,7 +448,7 @@ $("history").onclick = () => {
   show(
     "Progress",
     "<p>All sessions · " +
-      (level ? level.title : data.mode) +
+      (level ? display(level.title) : data.mode) +
       " · " +
       Object.values(best).filter((score) => score >= 80).length +
       "/24 levels passed" +
@@ -412,7 +460,7 @@ $("history").onclick = () => {
             "<tr><td>" +
             clef +
             " " +
-            label +
+            display(label) +
             "</td><td>" +
             (s?.count || 0) +
             "</td><td>" +

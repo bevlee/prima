@@ -6,6 +6,8 @@ Run `npm test` for note and chord checks. With Playwright Chromium installed, ru
 
 ## Notes
 
+In Practice settings → Note names, choose Letters (A–G), Do–Re–Mi or Both. Fixed Do maps C D E F G A B to Do Re Mi Fa Sol La Ti. The setting is saved in this browser and leaves keyboard shortcuts unchanged. Use Show key names to hide the piano labels independently. Run `node check-names.mjs` against the running site to verify these modes.
+
 Open the Free practice menu to choose a level. Chapter 1 covers landmarks, spaces, lines and mixed clefs. Chapter 2 introduces notes beyond each staff, middle C in both clefs and up to four ledger lines. Levels take 10 or 20 answers. Aim for 80% to earn a check mark. The fluency rounds report speed without a time limit.
 
 In Settings → Free practice ranges, choose below, on or above the staff independently for each clef. Keep one or more ranges enabled per clef. The ledger limit applies to both. Guided levels keep their own ranges.

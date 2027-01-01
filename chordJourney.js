@@ -1,3 +1,4 @@
+import { musicalText, pitchMarkup } from "./noteNames";
 import { lessonControls } from "./controls";
 import {
   lessons,
@@ -72,7 +73,9 @@ export function chordJourney({ show, data, save, keys, play, unlock }) {
     document.body.classList.toggle("simultaneous", enabled);
     const compact = enabled && state.five && supportsFive();
     $("piano").classList.toggle("five", !!compact);
-    $("piano").ariaLabel = compact ? "Piano from C to G" : "One octave piano";
+    $("piano").ariaLabel = compact
+      ? musicalText("Piano from C to G", data.naming)
+      : "One octave piano";
     for (const [n, key] of Object.entries(keys))
       key.hidden = !!compact && ["G♯", "A", "A♯", "B"].includes(n);
   }
@@ -212,13 +215,13 @@ export function chordJourney({ show, data, save, keys, play, unlock }) {
   }
   function paint(message) {
     const ok = results[index] && !timed();
-    $("prompt").textContent = message;
+    $("prompt").innerHTML = "<span>" + pitchMarkup(message) + "</span>";
     $("chordInfo").innerHTML =
       `<span>${index + 1} / ${shapes.length}</span>` +
       Array.from(
         { length: Math.max(selection.length, current().length) },
         (_, i) =>
-          `<strong class="${selection[i] ? "filled" : ""}">${selection[i] ? label(selection[i]) : "·"}</strong>`,
+          `<strong class="${selection[i] ? "filled" : ""}">${selection[i] ? pitchMarkup(label(selection[i])) : "·"}</strong>`,
       ).join("");
     for (const [n, b] of Object.entries(buttons)) {
       delete b.dataset.hint;
@@ -411,7 +414,7 @@ export function chordJourney({ show, data, save, keys, play, unlock }) {
     $("sheet").innerHTML =
       `<div class="summary"><b>${score >= 80 ? "Lesson complete" : "Try once more"}</b>
    <p>${score}% · ${count}/${shapes.length} correct on the first try${extra ? " · −" + extra + " extra" : ""}</p>
-   <p class="coach">${advice}</p>
+   <p class="coach">${pitchMarkup(advice)}</p>
    <button class="primary" id="continue">${score < 80 ? "Try again" : step === 7 ? "Back to pairs" : "Next · " + lessons[step + 1][0]}</button></div>
    <div class="timing"><details><summary>Review each chord</summary>
    <table><tr><th>Notes</th><th>First try</th>${together ? "<th>Key gap</th>" : ""}<th>${timed() ? "Beat" : "Time"}</th></tr>${shapes
@@ -426,7 +429,7 @@ export function chordJourney({ show, data, save, keys, play, unlock }) {
              : !r.overlap
                ? "Released early"
                : "Too far apart";
-       return `<tr><td>${names(shape)}</td><td>${result}</td>${together ? "<td>" + ms(r?.spread) + "</td>" : ""}<td>${timed() && r ? delta(r.offset) : ms(r?.latency)}</td></tr>`;
+       return `<tr><td>${pitchMarkup(names(shape))}</td><td>${result}</td>${together ? "<td>" + ms(r?.spread) + "</td>" : ""}<td>${timed() && r ? delta(r.offset) : ms(r?.latency)}</td></tr>`;
      })
      .join("")}</table>
    ${together ? "<p>Key gap measures the time from the first key down to the last. Hold all keys together and press them within " + windowMs + " ms.</p>" : ""}
@@ -472,7 +475,7 @@ export function chordJourney({ show, data, save, keys, play, unlock }) {
           " · " +
           last.score +
           "% — " +
-          last.advice;
+          musicalText(last.advice, data.naming);
     },
   };
 }
