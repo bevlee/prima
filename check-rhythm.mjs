@@ -29,8 +29,9 @@ try {
       await page.evaluate(
         () =>
           document.documentElement.scrollWidth <= innerWidth &&
-          document.querySelector(".pad").getBoundingClientRect().bottom <=
-            innerHeight,
+          [...document.querySelectorAll(".pad,.drumScore")].every(
+            (el) => el.getBoundingClientRect().bottom <= innerHeight,
+          ),
       ),
     );
   }
@@ -68,6 +69,11 @@ try {
     page.evaluate((s) => document.querySelector(s).click(), sel);
   for (const [i, [, , ...codes]] of drills.entries()) {
     assert.equal(await page.inputValue("#steps"), String(i));
+    assert.equal(await page.locator(".drumScore").count(), codes.length);
+    assert.equal(
+      await page.locator(".triplet").count(),
+      codes.join("").split("3").length - 1,
+    );
     await click(".pad");
     const taps = codes
       .flatMap((code, hand) =>
@@ -92,6 +98,7 @@ try {
     }
     await page.clock.fastForward(8050 - time);
     assert.equal(await page.locator(".hit").count(), taps.length);
+    assert.equal(await page.locator(".strike.played").count(), taps.length);
     assert.equal(
       (await page.innerText(".summary")).match(/100%/g)?.length,
       codes.length,

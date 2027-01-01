@@ -1,3 +1,4 @@
+import { drumScore } from "./drumScore";
 import { lessonControls } from "./controls";
 import { drills, pattern, match, result } from "./rhythm";
 import { delta } from "./timing";
@@ -35,7 +36,7 @@ export function drumJourney({ show, data, save, unlock }) {
       load,
       tip:
         tip +
-        " Tap a drum for four count-in clicks. Each dot is one hit. Score 80% on each hand to pass. Extra taps cost a point. " +
+        " Tap a drum for four count-in clicks. Each note lines up with a tap dot. Rest symbols mean silence. A 3 above a beam means three even taps in one beat. Score 80% on each hand to pass. Extra taps cost a point. " +
         (dual
           ? "Use F for left and J for right."
           : "Use either hand or Space."),
@@ -54,12 +55,15 @@ export function drumJourney({ show, data, save, unlock }) {
     }));
     root.innerHTML = `<p class="drumTip">${tip}</p>
    <div class="beatGrid"><div class="beatNumbers"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-   ${lanes.map(({ beats, name }) => `<div class="beatRow" aria-label="${name}"><b>${dual ? name[0] : ""}</b>${beats.map((b) => `<i style="left:${25 * b}%"></i>`).join("")}</div>`).join("")}
+   ${lanes.map(({ beats, name }, i) => `${drumScore(codes[i], name)}<div class="beatRow" aria-label="${name}">${beats.map((b) => `<i style="left:${25 * b}%"></i>`).join("")}</div>`).join("")}
    <div id="sweep" hidden></div></div>
    <div id="drumStatus" role="status">Tap to start · Four-beat count-in</div>
    <div class="pads">${lanes.map(({ name }, i) => `<button class="pad">${name}<small>${dual ? ["F", "J"][i] : "Space"}</small></button>`).join("")}</div>`;
     lanes.forEach((lane, i) => {
       lane.dots = root.querySelectorAll(".beatRow")[i].querySelectorAll("i");
+      lane.notes = root
+        .querySelectorAll(".drumScore")
+        [i].querySelectorAll(".strike");
       lane.pad = root.querySelectorAll(".pad")[i];
       lane.pad.onpointerdown = (e) => {
         if (e.button === 0) strike(i, e.timeStamp);
@@ -93,6 +97,7 @@ export function drumJourney({ show, data, save, unlock }) {
     const ms = Math.round((beat - lane.beats[i]) * period);
     lane.hits[i] = ms;
     lane.dots[i].className = "hit";
+    lane.notes[i].classList.add("played");
     $("drumStatus").textContent =
       lane.name +
       " · " +
@@ -135,8 +140,10 @@ export function drumJourney({ show, data, save, unlock }) {
       if (beat >= 0) sweep.style.left = 25 * beat + "%";
       for (const lane of lanes)
         lane.beats.forEach((b, i) => {
-          if (!lead) lane.dots[i].classList.toggle("hit", beat >= b);
-          else if (lane.hits[i] == null && beat > b + 0.32)
+          if (!lead) {
+            lane.dots[i].classList.toggle("hit", beat >= b);
+            lane.notes[i].classList.toggle("played", beat >= b);
+          } else if (lane.hits[i] == null && beat > b + 0.32)
             lane.dots[i].className = "miss";
         });
       frame = requestAnimationFrame(tick);
@@ -158,7 +165,10 @@ export function drumJourney({ show, data, save, unlock }) {
     root.querySelector(".now")?.classList.remove("now");
     for (const lane of lanes)
       lane.dots.forEach((dot, i) => {
-        if (lane.hits[i] == null) dot.className = "miss";
+        if (lane.hits[i] == null) {
+          dot.className = "miss";
+          lane.notes[i].classList.add("missed");
+        }
       });
     $("drumStatus").remove();
     root.querySelector(".pads").outerHTML =

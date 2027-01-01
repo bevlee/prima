@@ -1,10 +1,10 @@
 import { beatAdvice } from "./timing.js";
 
 // Each string spans four beats. A digit gives the evenly spaced strikes
-// within that beat. A dash skips a beat and + plays just the offbeat.
+// within that beat. A dash is a rest, + is an offbeat, and h~ spans two beats.
 export const drills = [
   ["Crotchets", "One tap per click. Count 1, 2, 3, 4.", "1111"],
-  ["Minims", "Tap on 1 and 3. Count the silent beats too.", "1-1-"],
+  ["Minims", "Tap on 1 and 3. Count both beats of each minim.", "h~h~"],
   ["Quavers", "Two even taps per beat. Count 1 and 2 and.", "2222"],
   ["Change pace", "Play one, then two. Keep the clicks steady.", "1212"],
   ["Semiquavers", "Four taps per beat. Count 1 e and a.", "4444"],
@@ -39,17 +39,20 @@ export const drills = [
   ],
 ];
 
+// One group per beat, shared by the score, audio and tap targets.
+export function groups(code) {
+  return [...code].map((symbol, beat) => {
+    const count = symbol === "h" || symbol === "+" ? 1 : Number(symbol) || 0;
+    const strikes = Array.from(
+      { length: count },
+      (_, i) => beat + (symbol === "+" ? 0.5 : i / count),
+    );
+    return { symbol, beat, strikes };
+  });
+}
+
 export function pattern(code) {
-  return [...code].flatMap((digit, i) =>
-    digit === "+"
-      ? [i + 0.5]
-      : digit === "-"
-        ? []
-        : Array.from(
-            { length: Number(digit) },
-            (_, j) => i + j / Number(digit),
-          ),
-  );
+  return groups(code).flatMap((group) => group.strikes);
 }
 
 // Adjacent windows meet at most halfway between strikes. A duplicate

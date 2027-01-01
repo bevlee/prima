@@ -18,7 +18,7 @@ Bev Deploy uses Skaffold, the bevdev1/notes Docker Hub image and the notes Kuber
 
 ## Rhythm
 
-Open `/#rhythm` for 14 one-bar patterns. Each dot marks a strike. Listen previews the pattern at the selected tempo. Tap a drum for four count-in clicks, then play with the moving line. Use Space for one hand, or F and J for left and right. Two-hand patterns accept simultaneous touches. Each extra tap costs one hit on that hand. Reach 80% on each hand to pass. The lower percentage is saved as the round score.
+Open `/#rhythm` for 14 one-bar patterns. Each hand has a one-line percussion staff in 4/4. Each note lines up with a tap dot below it. Rests have no dot. A 3 over a beam marks a triplet. Listen previews the pattern at the selected tempo. Tap a drum for four count-in clicks, then play with the moving line. Use Space for one hand, or F and J for left and right. Two-hand patterns accept simultaneous touches. Each extra tap costs one hit on that hand. Reach 80% on each hand to pass. The lower percentage is saved as the round score.
 
 Run `node check-rhythm.mjs` against the running site for playback, simultaneous touch, all patterns and saved progress.
 

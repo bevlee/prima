@@ -1084,7 +1084,7 @@ select:is(#steps, #tempo, #noteLevel) {
 }
 .beatGrid {
   position: relative;
-  margin: 16px 3% 12px 9%;
+  margin: 8px 3% 10px 14%;
 }
 .beatNumbers {
   display: flex;
@@ -1103,18 +1103,38 @@ select:is(#steps, #tempo, #noteLevel) {
 }
 .beatRow {
   position: relative;
-  height: clamp(36px, 6dvh, 54px);
+  height: clamp(20px, 3.4dvh, 32px);
   background:
     linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0/25% 100%,
     linear-gradient(var(--line), var(--line)) center/100% 2px no-repeat;
   border-right: 1px solid var(--line);
 }
-.beatRow b {
-  position: absolute;
-  left: -8%;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 13px;
+.drumScore {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  fill: currentColor;
+  font: 44px Bravura;
+  text-anchor: middle;
+}
+.drumScore .meter {
+  font-size: 40px;
+}
+.drumScore .handLabel {
+  font:
+    800 21px "Manrope Variable",
+    sans-serif;
+}
+.drumScore .triplet {
+  font: italic 800 18px serif;
+}
+.strike.played {
+  color: var(--good);
+  fill: currentColor;
+}
+.strike.missed {
+  color: var(--bad);
+  fill: currentColor;
 }
 .beatRow i {
   position: absolute;
@@ -1212,7 +1232,7 @@ select:is(#steps, #tempo, #noteLevel) {
     margin-block: 5px;
   }
   .beatRow {
-    height: 28px;
+    height: 18px;
   }
   #drumStatus {
     padding: 2px 0 8px;
@@ -1221,5 +1241,43 @@ select:is(#steps, #tempo, #noteLevel) {
   .pad {
     max-width: 30dvh;
     font-size: 15px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .drumming main:not(:has(.summary)) {
+    grid-template-columns: min(27vw, 230px) minmax(0, 1fr);
+  }
+  .drumming #drums:has(.pads) {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) min(31dvh, 18vw);
+    column-gap: 10px;
+    max-width: min(100%, 162dvh);
+  }
+  .drumming .pads {
+    grid-area: 1/2/4/3;
+    flex-direction: column;
+    gap: 14px;
+    align-items: center;
+  }
+  .drumming .pad {
+    flex: none;
+    width: 100%;
+    max-width: min(33dvh, 150px);
+  }
+  .drumming .beatRow i {
+    width: 11px;
+  }
+  .drumming .beatRow {
+    height: 20px;
+  }
+  .drumming .beatGrid {
+    margin-block: 2px;
+  }
+  .drumming .beatNumbers {
+    margin: 0;
+  }
+  .drumming #drumStatus {
+    padding-bottom: 0;
   }
 }

@@ -1,3 +1,4 @@
+import { drumScore } from "./drumScore.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { drills, pattern, match, result } from "./rhythm.js";
@@ -34,4 +35,13 @@ test("a stronger hand cannot mask misses or extra taps", () => {
   assert.equal(summary.score, 75);
   assert.match(summary.cue, /Right.*beat 4/);
   assert.equal(result([{ ...left, hits: [], extra: 3 }]).score, 0);
+});
+
+test("minims and separated crotchets have the same taps but different notation", () => {
+  assert.deepEqual(pattern("h~h~"), pattern("1-1-"));
+  const minims = drumScore("h~h~", "Drum");
+  assert.match(minims, /minim, minim/);
+  assert.doesNotMatch(minims, /rest/);
+  assert.match(drumScore("1-1-", "Left"), /crotchet rest/);
+  assert.match(drumScore("++++", "Right"), /quaver rest and quaver/);
 });
