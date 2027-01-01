@@ -1,4 +1,4 @@
-import { piano, transport, knock } from "./instrument";
+import { piano, transport, knock, drum } from "./instrument";
 import "@fontsource-variable/manrope";
 import "@vexflow-fonts/bravura/index.css";
 import {
@@ -334,7 +334,7 @@ $("settings").onclick = () => {
     <label>Delay (ms) <input type="number" id="offset" min="-300" max="300" step="5"></label>
     <p>Positive values subtract delay from taps. Use zero unless you know your device’s delay.</p></details>
     <details><summary>How to play</summary>
-    <p>Tap the piano or press A–G. Use Space for rhythm and Z and X for bass. In Notes, slow or missed notes appear more often.</p>
+    <p>Tap the piano or press A–G. Use Space for one drum, F and J for two, and Z and X for bass. In Notes, slow or missed notes appear more often.</p>
     <p>Choose a Notes level and score 80% to pass. Line and space hints count from the bottom.</p>
     <a href="/piano/credits.txt" target="_blank">Salamander Grand Piano · Alexander Holm</a></details>`,
   );
@@ -467,6 +467,13 @@ lesson = journey({
     const track = transport(audio);
     return {
       ...track,
+      drum: (hand, ms) =>
+        drum(
+          audio,
+          hand,
+          ms == null ? audio.currentTime : track.time(ms),
+          track.bus,
+        ),
       click: (ms, accent) => knock(audio, track.time(ms), track.bus, accent),
     };
   },

@@ -1052,3 +1052,174 @@ select:is(#steps, #tempo, #noteLevel) {
     font-size: 13px;
   }
 }
+
+/* One bar, with both hands aligned to the same four beats. */
+@media (max-width: 440px) {
+  #paths a {
+    padding: 9px 6px;
+    font-size: 12px;
+  }
+  nav button {
+    width: 32px;
+  }
+}
+@media (max-width: 365px) {
+  #paths a {
+    padding: 9px 4px;
+    font-size: 11px;
+  }
+  nav button {
+    width: 29px;
+  }
+}
+#drums {
+  text-align: center;
+  max-width: 560px;
+  margin: auto;
+}
+.drumTip {
+  font-weight: 750;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.beatGrid {
+  position: relative;
+  margin: 16px 3% 12px 9%;
+}
+.beatNumbers {
+  display: flex;
+  margin-bottom: 5px;
+}
+.beatNumbers span {
+  width: 25%;
+  text-align: left;
+  text-indent: -0.3em;
+  color: var(--quiet);
+  font-size: 14px;
+}
+.beatNumbers .now {
+  color: var(--purple);
+  font-weight: 850;
+}
+.beatRow {
+  position: relative;
+  height: clamp(36px, 6dvh, 54px);
+  background:
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0/25% 100%,
+    linear-gradient(var(--line), var(--line)) center/100% 2px no-repeat;
+  border-right: 1px solid var(--line);
+}
+.beatRow b {
+  position: absolute;
+  left: -8%;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+}
+.beatRow i {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(10px, 3.2vw, 16px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ink);
+  outline: 2px solid white;
+}
+.beatRow .hit {
+  background: var(--good);
+}
+.beatRow .miss {
+  background: white;
+  border: 3px solid var(--bad);
+}
+#sweep {
+  position: absolute;
+  top: 23px;
+  bottom: 0;
+  width: 3px;
+  background: var(--purple);
+  box-shadow: 0 0 9px #6841e888;
+  pointer-events: none;
+}
+#drumStatus {
+  font-size: 14px;
+  font-weight: 780;
+  color: var(--purple);
+  padding: 6px 0 14px;
+}
+.pads {
+  display: flex;
+  gap: 5%;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pad {
+  --rim: var(--purple);
+  flex: 1;
+  max-width: min(25dvh, 202px);
+  aspect-ratio: 1;
+  flex-direction: column;
+  border-radius: 50%;
+  font-size: clamp(16px, 4vw, 22px);
+  background: radial-gradient(circle at 48% 30%, white 10%, var(--tint) 86%);
+  color: var(--rim);
+  border: 6px solid var(--rim);
+  box-shadow:
+    0 5px 0 var(--ink),
+    inset 0 0 0 4px white;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+.pad:nth-child(2) {
+  --rim: #176790;
+  --tint: #d6f1ff;
+}
+.pad small {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.pad:active {
+  transform: translateY(4px);
+  box-shadow: inset 0 0 0 4px white;
+  background: var(--tint);
+}
+#drums details {
+  text-align: left;
+}
+#drums .summary {
+  padding: 4px 0;
+}
+#drums .summary button {
+  margin-top: 8px;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .drumming main:not(:has(.summary)) {
+    grid-template-columns: 30% 1fr;
+    grid-template-rows: auto;
+  }
+  #drums {
+    grid-area: 1/2;
+    width: 100%;
+  }
+  .drumTip {
+    font-size: 12px;
+    margin: 0;
+  }
+  .beatGrid {
+    margin-block: 5px;
+  }
+  .beatRow {
+    height: 28px;
+  }
+  #drumStatus {
+    padding: 2px 0 8px;
+    font-size: 12px;
+  }
+  .pad {
+    max-width: 30dvh;
+    font-size: 15px;
+  }
+}

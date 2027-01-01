@@ -16,6 +16,12 @@ Run `node check-notes.mjs` against the running site to play through both chapter
 
 Bev Deploy uses Skaffold, the bevdev1/notes Docker Hub image and the notes Kubernetes namespace. Confirm the Kubernetes context and Docker daemon, then run `skaffold build --push=true --tag VERSION --file-output=/tmp/notes.json && skaffold deploy --build-artifacts=/tmp/notes.json` with a fresh release version. Check `kubectl -n notes rollout status deployment/notes` and run `BASE_URL=https://notes.bevsoft.com npm run smoke`.
 
+## Rhythm
+
+Open `/#rhythm` for 14 one-bar patterns. Each dot marks a strike. Listen previews the pattern at the selected tempo. Tap a drum for four count-in clicks, then play with the moving line. Use Space for one hand, or F and J for left and right. Two-hand patterns accept simultaneous touches. Each extra tap costs one hit on that hand. Reach 80% on each hand to pass. The lower percentage is saved as the round score.
+
+Run `node check-rhythm.mjs` against the running site for playback, simultaneous touch, all patterns and saved progress.
+
 ### Ode to Joy
 
 Open `/#ode` or choose Ode to Joy in the navigation bar. The beginner arrangement uses the opening eight bars of the Joy theme from Beethoven’s Symphony No. 9, Op. 125, IV ([Schott, London, 1867, full score](https://imslp.org/wiki/Symphony_No.9,_Op.125_(Beethoven,_Ludwig_van))), transposed to C major with simple piano accompaniment.

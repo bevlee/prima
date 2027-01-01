@@ -80,3 +80,28 @@ export function transport(audio) {
     },
   };
 }
+
+// A short pitch drop and a quieter overtone give each pad a distinct drum sound.
+export function drum(
+  audio,
+  hand,
+  at = audio.currentTime,
+  bus = audio.destination,
+) {
+  const base = hand === 0 ? 112 : 196;
+  for (const [ratio, level] of [
+    [1, 0.44],
+    [1.57, 0.12],
+  ]) {
+    const osc = audio.createOscillator(),
+      gain = audio.createGain();
+    osc.frequency.setValueAtTime(base * ratio * 2, at);
+    osc.frequency.exponentialRampToValueAtTime(base * ratio, at + 0.035);
+    gain.gain.setValueAtTime(0.001, at);
+    gain.gain.linearRampToValueAtTime(level, at + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.18);
+    osc.connect(gain).connect(bus);
+    osc.start(at);
+    osc.stop(at + 0.19);
+  }
+}

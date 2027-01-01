@@ -1,3 +1,4 @@
+import { drumJourney } from "./drumJourney";
 import { lessonControls } from "./controls";
 import { chordJourney } from "./chordJourney";
 import { position, delta, review, noteAdvice } from "./timing";
@@ -79,6 +80,7 @@ function notation(events, index, results, labels) {
  <text x="20" y="92">&#xE050;</text>${single || labels ? "" : '<text x="68" y="56">&#xE084;</text><text x="68" y="92">&#xE084;</text>'}${glyphs}</svg>`;
 }
 export function journey({ show, data, save, keys, play, resume, unlock }) {
+  const drums = drumJourney({ show, data, save, unlock });
   const multi = chordJourney({ show, data, save, keys, play, unlock });
   const state = (data.ode ??= { step: 0, best: {}, tempo: 72 });
   let taps,
@@ -105,13 +107,17 @@ export function journey({ show, data, save, keys, play, resume, unlock }) {
       delete k.dataset.hint;
     });
   function route() {
+    drums.leave();
     multi.leave();
     stop();
     clearKeys();
     $("timingNow")?.remove();
     active = location.hash === "#ode";
     const chords = location.hash === "#chords";
-    const learning = active || chords;
+    const rhythm = location.hash === "#rhythm";
+    const learning = active || chords || rhythm;
+    document.body.classList.toggle("drumming", rhythm);
+    $("prompt").hidden = rhythm;
     document.body.classList.toggle("learning", learning);
     for (const link of $("paths").children) {
       if (link.hash === (learning ? location.hash : "#practice"))
@@ -121,7 +127,11 @@ export function journey({ show, data, save, keys, play, resume, unlock }) {
     for (const id of ["journey", "sheet"]) $(id).hidden = !learning;
     $("tap").hidden = true;
     $("piano").hidden = false;
-    if (chords) multi.enter();
+    if (rhythm) {
+      $("sheet").replaceChildren();
+      $("sheet").hidden = $("piano").hidden = true;
+      drums.enter();
+    } else if (chords) multi.enter();
     else if (active) load(state.step);
     else resume();
   }
@@ -470,21 +480,24 @@ export function journey({ show, data, save, keys, play, resume, unlock }) {
   route();
   return {
     get active() {
-      return active || multi.active;
+      return active || multi.active || drums.active;
     },
     get bass() {
       return multi.bass;
     },
     release: multi.release,
     answer(...args) {
+      if (drums.active) return;
       if (multi.active) multi.answer(...args);
       else answer(...args);
     },
     stop() {
+      if (drums.active) return drums.stop();
       if (multi.active) multi.stop();
       else stop();
     },
     progress(show) {
+      if (drums.active) return drums.progress();
       if (multi.active) return multi.progress(show);
       show(
         "Ode to Joy",
